@@ -187,6 +187,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .btn.planbtn{min-height:56px;margin-bottom:8px;border-color:var(--acc)}
 .calc label{margin-top:12px}.crow{display:flex;align-items:center;gap:8px}.crow input{flex:1;min-width:0;font-size:20px;text-align:right}.crow span{font-size:18px;color:var(--sub)}
 .cmx{display:grid;grid-template-columns:minmax(0,1fr) 72px 56px 32px;gap:6px;align-items:center;margin-top:6px}.cmx input[data-m=r]{text-align:right}.cmx .g{text-align:right;font-weight:600}
+.coxs{display:flex;gap:6px;margin-top:6px}.coxs .btn{flex:1}.coxs .btn.on{background:var(--sel);color:#fff;border-color:var(--sel)}
 .cdel{width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--sub);font-size:18px;cursor:pointer}
 .cres{background:var(--card);border-radius:14px;padding:12px 14px;margin:14px 0 4px}.cres-row{display:flex;align-items:baseline;justify-content:space-between;padding:4px 0}
 .cres-row b{font-size:28px;font-weight:600}.cres-row small{font-size:14px;margin-left:2px;color:var(--sub)}.cres-row.tot{border-top:1px solid var(--line);margin-top:4px}.cres-row.tot b{font-size:18px}
@@ -666,7 +667,9 @@ function salesView() {
 // 総量と比率（カラー剤：オキシ）から、カラー剤とオキシの g を出す。カラー剤は何種類か混ぜられる（割合で分ける）。
 // 入力はこの端末に覚えておく（calc）。「施術記録に入れる」で結果を覚えておき（calc-saved）、施術記録の「使った薬剤」に入れられる。
 const calcLoad = () => { try { return JSON.parse(lsGet('calc')) || null } catch (e) { return null } };
-let calcSt = calcLoad() || { memo: '', total: '', a: '1', b: '', mix: [{ name: '', r: '' }] };
+let calcSt = calcLoad() || { v: 2, memo: '', total: '', a: '', b: '', mix: [{ name: '', r: '' }] };
+// 前はカラー剤の比率に「1」を最初から入れていた。その「1」は消す（自分で入れた値は v:2 から残す）
+if (!calcSt.v) { if (calcSt.a === '1') calcSt.a = ''; calcSt.v = 2 }
 if (!Array.isArray(calcSt.mix) || !calcSt.mix.length) calcSt.mix = [{ name: '', r: '' }];
 const calcSaveSt = () => lsSet('calc', JSON.stringify(calcSt));
 const calcSavedGet = () => { try { const a = JSON.parse(lsGet('calc-saved')); return Array.isArray(a) ? a : [] } catch (e) { return [] } };
@@ -693,12 +696,13 @@ function calcCompute(st) {
   }
   const memo = (st.memo || '').trim();
   const colorStr = parts.length ? parts.filter(p => p.ok).map(p => `${p.name} ${p.g}g`).join('・') : `カラー剤 ${color}g`;
-  const line = `${memo ? memo + ' ' : ''}${colorStr}${oxy > 0 ? ` ＋ オキシ ${oxy}g` : ''}（総量${tot}g・${cfmt(a)}：${cfmt(b)}）`;
-  return { tot, color, oxy, parts, line };
+  const ox = cnum(st.ox), oxName = 'オキシ' + (ox > 0 ? cfmt(ox) + '%' : '');
+  const line = `${memo ? memo + ' ' : ''}${colorStr}${oxy > 0 ? ` ＋ ${oxName} ${oxy}g` : ''}（総量${tot}g・${cfmt(a)}：${cfmt(b)}）`;
+  return { tot, color, oxy, oxName, parts, line };
 }
 const calcResHtml = r => r ? `<div class="cres-row"><span>カラー剤</span><b class="num">${r.color}<small>g</small></b></div>
   ${r.parts.length > 1 || (r.parts.length === 1 && r.parts[0].name) ? `<ul class="cparts">${r.parts.map(p => `<li><span>${esc(p.name)}</span><b class="num">${p.ok ? p.g + '<small>g</small>' : '割合を入れてください'}</b></li>`).join('')}</ul>` : ''}
-  <div class="cres-row"><span>＋ オキシ</span><b class="num">${r.oxy}<small>g</small></b></div>
+  <div class="cres-row"><span>＋ ${esc(r.oxName)}</span><b class="num">${r.oxy}<small>g</small></b></div>
   <div class="cres-row tot"><span>合計</span><b class="num">${r.tot}<small>g</small></b></div>`
   : '<p class="hint" style="margin:0">総量と比率を入れると、ここに g が出ます</p>';
 function calcView() {
@@ -706,7 +710,9 @@ function calcView() {
   const mixRows = st.mix.map((m, i) => `<div class="cmx"><input data-m="name" data-i="${i}" value="${esc(m.name)}" placeholder="剤の名前（例：8N）" autocomplete="off"><input data-m="r" data-i="${i}" value="${esc(m.r)}" type="text" inputmode="decimal" placeholder="割合" autocomplete="off"><span class="g num" id="cg${i}">${r && r.parts[i]?.ok ? r.parts[i].g + 'g' : ''}</span>${st.mix.length > 1 ? `<button type="button" class="cdel" data-mdel="${i}" aria-label="この剤を消す">×</button>` : '<span class="cdel"></span>'}</div>`).join('');
   return `<section class="sec calc">
   <label for="cTot">総量</label><div class="crow"><input id="cTot" data-c="total" value="${esc(st.total)}" type="text" inputmode="decimal" placeholder="例：140" autocomplete="off"><span>g</span></div>
-  <label>比率（カラー剤：オキシ）</label><div class="crow"><input data-c="a" value="${esc(st.a)}" type="text" inputmode="decimal" placeholder="1" aria-label="カラー剤の比率" autocomplete="off"><span>：</span><input data-c="b" value="${esc(st.b)}" type="text" inputmode="decimal" placeholder="例：1.5" aria-label="オキシの比率" autocomplete="off"></div>
+  <label>比率（カラー剤：オキシ）</label><div class="crow"><input data-c="a" value="${esc(st.a)}" type="text" inputmode="decimal" placeholder="例：1" aria-label="カラー剤の比率" autocomplete="off"><span>：</span><input data-c="b" value="${esc(st.b)}" type="text" inputmode="decimal" placeholder="例：1.5" aria-label="オキシの比率" autocomplete="off"></div>
+  <label for="cOx">オキシの濃度（なくてもOK）</label><div class="crow"><input id="cOx" data-c="ox" value="${esc(st.ox || '')}" type="text" inputmode="decimal" placeholder="例：6" autocomplete="off"><span>%</span></div>
+  <div class="coxs">${['1.5', '3', '4.5', '6'].map(x => `<button type="button" class="btn sm${cnum(st.ox) === +x ? ' on' : ''}" data-ox="${x}">${x}%</button>`).join('')}</div>
   <label>カラー剤の中身（何種類か混ぜるとき）</label><p class="hint" style="margin-top:0">剤の名前と割合を入れると、剤ごとの g を出します。1種類なら名前だけでも大丈夫です</p>
   <div id="cmix">${mixRows}</div>
   <button class="btn sm" type="button" id="cAddMix" style="margin-top:6px">＋ カラー剤を追加</button>
@@ -720,6 +726,7 @@ function calcView() {
 function calcRefresh() {
   calcSaveSt(); const r = calcCompute(calcSt);
   const box = $('#cres'); if (box) box.innerHTML = calcResHtml(r);
+  document.querySelectorAll('.coxs [data-ox]').forEach(b => b.classList.toggle('on', cnum(calcSt.ox) === +b.dataset.ox));
   calcSt.mix.forEach((m, i) => { const g = $('#cg' + i); if (g) g.textContent = r && r.parts[i]?.ok ? r.parts[i].g + 'g' : '' });
 }
 $('#view').addEventListener('input', e => {
@@ -732,7 +739,8 @@ $('#view').addEventListener('input', e => {
 function calcClick(t) {
   if (t.id === 'cAddMix') { calcSt.mix.push({ name: '', r: '' }); calcSaveSt(); render(); const ins = document.querySelectorAll('#cmix input[data-m="name"]'); ins[ins.length - 1]?.focus(); return true }
   if (t.dataset.mdel !== undefined) { calcSt.mix.splice(+t.dataset.mdel, 1); if (!calcSt.mix.length) calcSt.mix = [{ name: '', r: '' }]; calcSaveSt(); render(); return true }
-  if (t.id === 'cClear') { calcSt = { memo: '', total: '', a: '1', b: '', mix: [{ name: '', r: '' }] }; calcSaveSt(); render(); return true }
+  if (t.dataset.ox !== undefined) { calcSt.ox = cnum(calcSt.ox) === +t.dataset.ox ? '' : t.dataset.ox; calcSaveSt(); render(); return true }
+  if (t.id === 'cClear') { calcSt = { v: 2, memo: '', total: '', a: '', b: '', ox: '', mix: [{ name: '', r: '' }] }; calcSaveSt(); render(); return true }
   if (t.id === 'cSave') {
     const r = calcCompute(calcSt); if (!r) { toast('総量と比率を入れてください'); return true }
     const a = calcSavedGet(); a.push(r.line); calcSavedSet(a.slice(-10)); render();

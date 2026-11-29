@@ -26,7 +26,10 @@ with sync_playwright() as p:
     check('何も入れていないときの案内', '総量と比率を入れると' in pg.inner_text('#cres'))
 
     # 総量140g・1：1.5 → カラー剤56g＋オキシ84g
+    check('カラー剤の比率は最初は空', pg.input_value('[data-c=a]') == '')
     pg.fill('#cTot', '140'); pg.fill('[data-c=b]', '1.5')
+    check('カラー剤の比率が空なら計算しない', '総量と比率を入れると' in pg.inner_text('#cres'))
+    pg.fill('[data-c=a]', '1'); pg.focus('[data-c=b]')
     res = pg.inner_text('#cres').replace('\n', ' ')
     check('140g・1：1.5 → 56g＋84g', '56' in res and '84' in res and '140' in res, res)
     check('打っている欄からカーソルが飛ばない', pg.evaluate("document.activeElement.dataset.c") == 'b')
@@ -40,6 +43,14 @@ with sync_playwright() as p:
     check('剤ごとの g（37g・19g で合計56g）', g0 == '37g' and g1 == '19g', (g0, g1))
     pg.screenshot(path=OUT + 'color_calc.png', full_page=True)
 
+    # オキシの濃度：ボタンで選ぶ・打ち込む・もう一度押すと外す
+    pg.click('[data-ox="6"]'); pg.wait_for_timeout(100)
+    check('6%を押すと結果に「オキシ6%」', 'オキシ6%' in pg.inner_text('#cres') and pg.input_value('#cOx') == '6' and 'on' in pg.get_attribute('[data-ox="6"]', 'class'))
+    pg.fill('#cOx', '3'); check('打ち込むと 3% のボタンに色', 'on' in pg.get_attribute('[data-ox="3"]', 'class') and 'on' not in pg.get_attribute('[data-ox="6"]', 'class') and 'オキシ3%' in pg.inner_text('#cres'))
+    pg.click('[data-ox="3"]'); pg.wait_for_timeout(100)
+    check('もう一度押すと外れる', pg.input_value('#cOx') == '' and 'オキシ%' not in pg.inner_text('#cres'))
+    pg.click('[data-ox="6"]'); pg.wait_for_timeout(100)
+
     # 全角の数字でも計算できる
     pg.fill('#cTot', '１００'); res = pg.inner_text('#cres').replace('\n', ' ')
     check('全角の数字でも計算（100g・1：1.5 → 40g＋60g）', '40' in res and '60' in res, res)
@@ -48,7 +59,7 @@ with sync_playwright() as p:
     # 施術記録に入れる → 覚える
     pg.fill('#cMemo', '根元'); pg.click('#cSave'); pg.wait_for_timeout(200)
     saved = pg.inner_text('.csaved')
-    check('施術記録に入れる薬剤を覚える', '根元 8N 37g・6/0 19g ＋ オキシ 84g（総量140g・1：1.5）' in saved, saved.replace('\n', ' '))
+    check('施術記録に入れる薬剤を覚える', '根元 8N 37g・6/0 19g ＋ オキシ6% 84g（総量140g・1：1.5）' in saved, saved.replace('\n', ' '))
 
     # 入れた値は、ほかのタブに行って戻っても残る
     pg.click('nav.tabs button[data-tab=cust]'); pg.wait_for_timeout(100); pg.click('nav.tabs button[data-tab=calc]'); pg.wait_for_timeout(100)
@@ -60,7 +71,7 @@ with sync_playwright() as p:
     check('施術記録に「計算した薬剤を入れる」ボタン', pg.locator('#calcIns').count() == 1 and '1件' in pg.inner_text('#calcIns'))
     pg.fill('#v4', '放置 20分'); pg.click('#calcIns'); pg.wait_for_timeout(100)
     chem = pg.input_value('#v4')
-    check('使った薬剤の欄に入る（前に書いた分は残す）', chem == '放置 20分\n根元 8N 37g・6/0 19g ＋ オキシ 84g（総量140g・1：1.5）', repr(chem))
+    check('使った薬剤の欄に入る（前に書いた分は残す）', chem == '放置 20分\n根元 8N 37g・6/0 19g ＋ オキシ6% 84g（総量140g・1：1.5）', repr(chem))
     check('入れたらボタンが消える', pg.locator('#calcIns').count() == 0)
     pg.click('#cancel'); pg.wait_for_timeout(100); pg.click('#addV'); pg.wait_for_timeout(200)
     check('一度入れたら、次の記録にはもう出ない', pg.locator('#calcIns').count() == 0)
@@ -69,8 +80,9 @@ with sync_playwright() as p:
     # 消す・1種類だけ
     pg.click('nav.tabs button[data-tab=calc]'); pg.wait_for_timeout(100)
     pg.click('#cClear'); pg.wait_for_timeout(100)
-    check('入力を消す', pg.input_value('#cTot') == '' and pg.locator('.cmx').count() == 1)
-    pg.fill('#cTot', '150'); pg.fill('[data-c=b]', '2'); res = pg.inner_text('#cres').replace('\n', ' ')
+    check('入力を消す', pg.input_value('#cOx') == '' and pg.input_value('#cTot') == '' and pg.locator('.cmx').count() == 1)
+    check('消したあともカラー剤の比率は空', pg.input_value('[data-c=a]') == '')
+    pg.fill('#cTot', '150'); pg.fill('[data-c=a]', '1'); pg.fill('[data-c=b]', '2'); res = pg.inner_text('#cres').replace('\n', ' ')
     check('1種類（150g・1：2 → 50g＋100g）', '50' in res and '100' in res, res)
     print('errs', errs); check('エラーなし', not errs, errs)
     b.close()
