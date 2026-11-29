@@ -185,7 +185,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .plans{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px}.plans li,.btn.planbtn{display:flex;align-items:baseline;gap:6px;border:1px solid var(--line2);border-radius:12px;padding:12px 14px;background:var(--bg)}.plans li{border:0;background:var(--card)}
 .plans b,.planbtn b{flex:1;text-align:left}.plans .num,.planbtn .num{font-size:20px;font-weight:600}.plans small,.planbtn small{color:var(--sub);font-size:13px}
 .btn.planbtn{min-height:56px;margin-bottom:8px;border-color:var(--acc)}
-.calc label{margin-top:12px}.crow{display:flex;align-items:center;gap:8px}.crow input{flex:1;min-width:0;font-size:20px;text-align:right}.crow span{font-size:18px;color:var(--sub)}
+.calc .sech{margin-bottom:12px}.calc .sech label{display:inline;margin:0;font:inherit;color:inherit}.calc .sech small{font-size:13px;font-weight:400;color:var(--sub);margin-left:4px}.calc .cres{margin:0 0 4px}.crow{display:flex;align-items:center;gap:8px}.crow input{flex:1;min-width:0;font-size:20px;text-align:right}.crow span{font-size:18px;color:var(--sub)}
 .cmx{display:grid;grid-template-columns:minmax(0,1fr) 72px 56px 32px;gap:6px;align-items:center;margin-top:6px}.cmx input[data-m=r]{text-align:right}.cmx .g{text-align:right;font-weight:600}
 .coxs{display:flex;gap:6px;margin-top:6px}.coxs .btn{flex:1}.coxs .btn.on{background:var(--sel);color:#fff;border-color:var(--sel)}
 .cdel{width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--sub);font-size:18px;cursor:pointer}
@@ -708,19 +708,20 @@ const calcResHtml = r => r ? `<div class="cres-row"><span>カラー剤</span><b 
 function calcView() {
   const st = calcSt, r = calcCompute(st), saved = calcSavedGet();
   const mixRows = st.mix.map((m, i) => `<div class="cmx"><input data-m="name" data-i="${i}" value="${esc(m.name)}" placeholder="剤の名前（例：8N）" autocomplete="off"><input data-m="r" data-i="${i}" value="${esc(m.r)}" type="text" inputmode="decimal" placeholder="割合" autocomplete="off"><span class="g num" id="cg${i}">${r && r.parts[i]?.ok ? r.parts[i].g + 'g' : ''}</span>${st.mix.length > 1 ? `<button type="button" class="cdel" data-mdel="${i}" aria-label="この剤を消す">×</button>` : '<span class="cdel"></span>'}</div>`).join('');
-  return `<section class="sec calc">
-  <label for="cTot">総量</label><div class="crow"><input id="cTot" data-c="total" value="${esc(st.total)}" type="text" inputmode="decimal" placeholder="例：140" autocomplete="off"><span>g</span></div>
-  <label>比率（カラー剤：オキシ）</label><div class="crow"><input data-c="a" value="${esc(st.a)}" type="text" inputmode="decimal" placeholder="例：1" aria-label="カラー剤の比率" autocomplete="off"><span>：</span><input data-c="b" value="${esc(st.b)}" type="text" inputmode="decimal" placeholder="例：1.5" aria-label="オキシの比率" autocomplete="off"></div>
-  <label for="cOx">オキシの濃度（なくてもOK）</label><div class="crow"><input id="cOx" data-c="ox" value="${esc(st.ox || '')}" type="text" inputmode="decimal" placeholder="例：6" autocomplete="off"><span>%</span></div>
-  <div class="coxs">${['1.5', '3', '4.5', '6'].map(x => `<button type="button" class="btn sm${cnum(st.ox) === +x ? ' on' : ''}" data-ox="${x}">${x}%</button>`).join('')}</div>
-  <label>カラー剤の中身（何種類か混ぜるとき）</label><p class="hint" style="margin-top:0">剤の名前と割合を入れると、剤ごとの g を出します。1種類なら名前だけでも大丈夫です</p>
+  const h = (t, sub, forId) => `<div class="sech"><h2>${forId ? `<label for="${forId}">${t}</label>` : t}${sub ? ` <small>${sub}</small>` : ''}</h2></div>`;
+  return `<div class="calc">
+  <section class="sec">${h('総量', '', 'cTot')}<div class="crow"><input id="cTot" data-c="total" value="${esc(st.total)}" type="text" inputmode="decimal" placeholder="例：140" autocomplete="off"><span>g</span></div></section>
+  <section class="sec">${h('比率', 'カラー剤：オキシ')}<div class="crow"><input data-c="a" value="${esc(st.a)}" type="text" inputmode="decimal" placeholder="例：1" aria-label="カラー剤の比率" autocomplete="off"><span>：</span><input data-c="b" value="${esc(st.b)}" type="text" inputmode="decimal" placeholder="例：1.5" aria-label="オキシの比率" autocomplete="off"></div></section>
+  <section class="sec">${h('オキシの濃度', 'なくてもOK', 'cOx')}<div class="crow"><input id="cOx" data-c="ox" value="${esc(st.ox || '')}" type="text" inputmode="decimal" placeholder="例：6" autocomplete="off"><span>%</span></div>
+  <div class="coxs">${['1.5', '3', '4.5', '6'].map(x => `<button type="button" class="btn sm${cnum(st.ox) === +x ? ' on' : ''}" data-ox="${x}">${x}%</button>`).join('')}</div></section>
+  <section class="sec">${h('カラー剤の中身', '何種類か混ぜるとき')}<p class="hint" style="margin-top:0">剤の名前と割合を入れると、剤ごとの g を出します。1種類なら名前だけでも大丈夫です</p>
   <div id="cmix">${mixRows}</div>
-  <button class="btn sm" type="button" id="cAddMix" style="margin-top:6px">＋ カラー剤を追加</button>
-  <label for="cMemo">部位・メモ（なくてもOK）</label><input id="cMemo" data-c="memo" value="${esc(st.memo)}" placeholder="例：根元・毛先" autocomplete="off">
-  <div class="cres" id="cres">${calcResHtml(r)}</div>
-  <div class="row"><button class="btn pri" type="button" id="cSave" style="flex:1">施術記録に入れる</button><button class="btn" type="button" id="cClear">入力を消す</button></div>
-  ${saved.length ? `<div class="csaved"><p class="hint" style="margin:10px 0 4px"><b>施術記録に入れる薬剤（${saved.length}件）</b>：カルテの「＋ 施術を記録」で「計算した薬剤を入れる」を押すと入ります</p><ul>${saved.map((x, i) => `<li><span>${esc(x)}</span><button type="button" class="cdel" data-sdel="${i}" aria-label="消す">×</button></li>`).join('')}</ul></div>` : ''}
-  </section>`;
+  <button class="btn sm" type="button" id="cAddMix" style="margin-top:8px">＋ カラー剤を追加</button></section>
+  <section class="sec">${h('部位・メモ', 'なくてもOK', 'cMemo')}<input id="cMemo" data-c="memo" value="${esc(st.memo)}" placeholder="例：根元・毛先" autocomplete="off"></section>
+  <section class="sec">${h('結果')}<div class="cres" id="cres">${calcResHtml(r)}</div>
+  <div class="row"><button class="btn pri" type="button" id="cSave" style="flex:1">施術記録に入れる</button><button class="btn" type="button" id="cClear">入力を消す</button></div></section>
+  ${saved.length ? `<section class="sec csaved">${h('施術記録に入れる薬剤', saved.length + '件')}<p class="hint" style="margin:0 0 4px">カルテの「＋ 施術を記録」で「計算した薬剤を入れる」を押すと入ります</p><ul>${saved.map((x, i) => `<li><span>${esc(x)}</span><button type="button" class="cdel" data-sdel="${i}" aria-label="消す">×</button></li>`).join('')}</ul></section>` : ''}
+  </div>`;
 }
 // 入力のたびに、画面を作り直さずに結果だけ書きかえる（打っている欄のカーソルが飛ばないように）
 function calcRefresh() {
