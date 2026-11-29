@@ -17,6 +17,12 @@ on:
 permissions:
   contents: write # ログを ci-logs ブランチに保存するため
 
+# 2つのビルドが同時に動くと、先に終わったほうの後片付けが、もう一方の証明書まで取り消してしまう（ビルド45で起きた）。
+# だから1つずつ順番に作る（あとから頼んだビルドは、前のが終わるまで待つ）。
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+
 jobs:
   ios:
     runs-on: macos-latest
