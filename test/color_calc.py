@@ -20,7 +20,7 @@ with sync_playwright() as p:
     pg.goto(INDEX); pg.wait_for_timeout(500)
 
     tabs = pg.eval_on_selector_all('nav.tabs button:not([hidden])', 'bs => bs.map(b => b.innerText.trim())')
-    check('下のタブ：5つ（計算は予約と売上のあいだ）', tabs == ['顧客カルテ', '予約', '計算', '売上', '管理'], tabs)
+    check('下のタブ：5つ（計算は予約と売上のあいだ）', tabs == ['カルテ', '予約', '計算', '売上', '管理'], tabs)
     pg.click('nav.tabs button[data-tab=calc]'); pg.wait_for_timeout(200)
     check('タイトル', pg.inner_text('#ttl') == 'カラー剤の計算')
     check('何も入れていないときの案内', '総量と比率を入れると' in pg.inner_text('#cres'))
