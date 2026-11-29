@@ -185,6 +185,13 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .plans{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px}.plans li,.btn.planbtn{display:flex;align-items:baseline;gap:6px;border:1px solid var(--line2);border-radius:12px;padding:12px 14px;background:var(--bg)}.plans li{border:0;background:var(--card)}
 .plans b,.planbtn b{flex:1;text-align:left}.plans .num,.planbtn .num{font-size:20px;font-weight:600}.plans small,.planbtn small{color:var(--sub);font-size:13px}
 .btn.planbtn{min-height:56px;margin-bottom:8px;border-color:var(--acc)}
+.calc label{margin-top:12px}.crow{display:flex;align-items:center;gap:8px}.crow input{flex:1;min-width:0;font-size:20px;text-align:right}.crow span{font-size:18px;color:var(--sub)}
+.cmx{display:grid;grid-template-columns:minmax(0,1fr) 72px 56px 32px;gap:6px;align-items:center;margin-top:6px}.cmx input[data-m=r]{text-align:right}.cmx .g{text-align:right;font-weight:600}
+.cdel{width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--sub);font-size:18px;cursor:pointer}
+.cres{background:var(--card);border-radius:14px;padding:12px 14px;margin:14px 0 4px}.cres-row{display:flex;align-items:baseline;justify-content:space-between;padding:4px 0}
+.cres-row b{font-size:28px;font-weight:600}.cres-row small{font-size:14px;margin-left:2px;color:var(--sub)}.cres-row.tot{border-top:1px solid var(--line);margin-top:4px}.cres-row.tot b{font-size:18px}
+.cparts{list-style:none;margin:0 0 4px;padding:0 0 0 12px}.cparts li{display:flex;justify-content:space-between;color:var(--sub);font-size:15px}.cparts b{font-weight:600;color:var(--ink)}
+.csaved ul{list-style:none;margin:0;padding:0}.csaved li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:4px 0;font-size:14px}.csaved li span{flex:1}
 .link.delink{display:block;margin:22px auto 4px;color:var(--acc)}
 .pk-list{margin-top:6px}
 .bklink{display:flex;gap:6px;align-items:flex-start;background:var(--accSoft);border-radius:10px;padding:8px 10px;margin:4px 0 8px!important;color:var(--ink)!important}.bklink svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--acc)}.pk-h{margin-top:14px!important;font-weight:700}
@@ -272,6 +279,7 @@ body.has-fab .toast{bottom:calc(140px + env(safe-area-inset-bottom))}
   <button data-tab="cust" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>顧客カルテ</button>
   <button data-tab="book" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>予約</button>
   <button data-tab="sales" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>売上</button>
+  <button data-tab="calc" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg>計算</button>
   <button data-tab="admin" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>管理</button>
 </nav>
 </div>
@@ -492,11 +500,12 @@ function render() {
     return;
   }
   document.querySelectorAll('nav.tabs button').forEach(b => { b.setAttribute('aria-selected', b.dataset.tab === tab); if (b.dataset.tab === 'sales') b.hidden = !can('view_sales') });
-  $('nav.tabs').style.gridTemplateColumns = `repeat(${can('view_sales') ? 4 : 3},minmax(0,1fr))`;
+  $('nav.tabs').style.gridTemplateColumns = `repeat(${can('view_sales') ? 5 : 4},minmax(0,1fr))`;
   const v = $('#view');
   if (tab === 'book') { $('#ttl').textContent = day === T ? '今日の予約' : jdate(day) + 'の予約'; v.innerHTML = bookView() }
   else if (tab === 'cust') { $('#ttl').textContent = detail ? cust(detail).name + ' 様' : '顧客カルテ'; v.innerHTML = detail ? detailView() : custView() }
   else if (tab === 'sales') { $('#ttl').textContent = '売上'; v.innerHTML = salesView() }
+  else if (tab === 'calc') { $('#ttl').textContent = 'カラー剤の計算'; v.innerHTML = calcView() }
   else { $('#ttl').textContent = '管理'; v.innerHTML = adminView() }
   $('#sub').textContent = S.salon.name + '・' + S.me.display_name;
   document.body.classList.toggle('has-fab', tab === 'cust' && !detail); // 右下のボタンがあるときは、お知らせを少し上に出す
@@ -653,6 +662,85 @@ function salesView() {
   <h2>${smode === 'month' ? '過去6か月' : '月別の推移'}</h2><div class="bars">${bars(months, 'dim', true)}</div>`;
 }
 
+/* ===== カラー剤の計算 ===== */
+// 総量と比率（カラー剤：オキシ）から、カラー剤とオキシの g を出す。カラー剤は何種類か混ぜられる（割合で分ける）。
+// 入力はこの端末に覚えておく（calc）。「施術記録に入れる」で結果を覚えておき（calc-saved）、施術記録の「使った薬剤」に入れられる。
+const calcLoad = () => { try { return JSON.parse(lsGet('calc')) || null } catch (e) { return null } };
+let calcSt = calcLoad() || { memo: '', total: '', a: '1', b: '', mix: [{ name: '', r: '' }] };
+if (!Array.isArray(calcSt.mix) || !calcSt.mix.length) calcSt.mix = [{ name: '', r: '' }];
+const calcSaveSt = () => lsSet('calc', JSON.stringify(calcSt));
+const calcSavedGet = () => { try { const a = JSON.parse(lsGet('calc-saved')); return Array.isArray(a) ? a : [] } catch (e) { return [] } };
+const calcSavedSet = a => lsSet('calc-saved', JSON.stringify(a));
+const cnum = v => { const n = parseFloat(String(v ?? '').replace(/[０-９．]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace('．', '.')); return isFinite(n) ? n : NaN };
+const cfmt = n => String(+n.toFixed(2)); // 1.50 → 1.5
+// 合計がぴったり total になるように、割合で整数に分ける（あまりの大きい順に1gずつ足す）
+function splitInt(total, weights) {
+  const sum = weights.reduce((a, b) => a + b, 0); if (!(sum > 0)) return weights.map(() => 0);
+  const raw = weights.map(w => total * w / sum), base = raw.map(Math.floor);
+  let rest = total - base.reduce((a, b) => a + b, 0);
+  raw.map((r, i) => [r - base[i], i]).sort((x, y) => y[0] - x[0]).forEach(([, i]) => { if (rest > 0) { base[i]++; rest-- } });
+  return base;
+}
+function calcCompute(st) {
+  const T = cnum(st.total), a = cnum(st.a), b = cnum(st.b) || 0;
+  if (!(T > 0) || !(a > 0) || b < 0) return null;
+  const tot = Math.round(T), color = Math.round(tot * a / (a + b)), oxy = tot - color;
+  const rows = st.mix.map((m, i) => ({ name: (m.name || '').trim(), r: cnum(m.r) })).filter(m => m.name || m.r > 0);
+  let parts = [];
+  if (rows.length) {
+    const w = rows.map(m => m.r > 0 ? m.r : (rows.length === 1 ? 1 : 0)), g = splitInt(color, w);
+    parts = rows.map((m, i) => ({ name: m.name || 'カラー剤' + (i + 1), g: g[i], ok: w[i] > 0 }));
+  }
+  const memo = (st.memo || '').trim();
+  const colorStr = parts.length ? parts.filter(p => p.ok).map(p => `${p.name} ${p.g}g`).join('・') : `カラー剤 ${color}g`;
+  const line = `${memo ? memo + ' ' : ''}${colorStr}${oxy > 0 ? ` ＋ オキシ ${oxy}g` : ''}（総量${tot}g・${cfmt(a)}：${cfmt(b)}）`;
+  return { tot, color, oxy, parts, line };
+}
+const calcResHtml = r => r ? `<div class="cres-row"><span>カラー剤</span><b class="num">${r.color}<small>g</small></b></div>
+  ${r.parts.length > 1 || (r.parts.length === 1 && r.parts[0].name) ? `<ul class="cparts">${r.parts.map(p => `<li><span>${esc(p.name)}</span><b class="num">${p.ok ? p.g + '<small>g</small>' : '割合を入れてください'}</b></li>`).join('')}</ul>` : ''}
+  <div class="cres-row"><span>＋ オキシ</span><b class="num">${r.oxy}<small>g</small></b></div>
+  <div class="cres-row tot"><span>合計</span><b class="num">${r.tot}<small>g</small></b></div>`
+  : '<p class="hint" style="margin:0">総量と比率を入れると、ここに g が出ます</p>';
+function calcView() {
+  const st = calcSt, r = calcCompute(st), saved = calcSavedGet();
+  const mixRows = st.mix.map((m, i) => `<div class="cmx"><input data-m="name" data-i="${i}" value="${esc(m.name)}" placeholder="剤の名前（例：8N）" autocomplete="off"><input data-m="r" data-i="${i}" value="${esc(m.r)}" type="text" inputmode="decimal" placeholder="割合" autocomplete="off"><span class="g num" id="cg${i}">${r && r.parts[i]?.ok ? r.parts[i].g + 'g' : ''}</span>${st.mix.length > 1 ? `<button type="button" class="cdel" data-mdel="${i}" aria-label="この剤を消す">×</button>` : '<span class="cdel"></span>'}</div>`).join('');
+  return `<section class="sec calc">
+  <label for="cTot">総量</label><div class="crow"><input id="cTot" data-c="total" value="${esc(st.total)}" type="text" inputmode="decimal" placeholder="例：140" autocomplete="off"><span>g</span></div>
+  <label>比率（カラー剤：オキシ）</label><div class="crow"><input data-c="a" value="${esc(st.a)}" type="text" inputmode="decimal" placeholder="1" aria-label="カラー剤の比率" autocomplete="off"><span>：</span><input data-c="b" value="${esc(st.b)}" type="text" inputmode="decimal" placeholder="例：1.5" aria-label="オキシの比率" autocomplete="off"></div>
+  <label>カラー剤の中身（何種類か混ぜるとき）</label><p class="hint" style="margin-top:0">剤の名前と割合を入れると、剤ごとの g を出します。1種類なら名前だけでも大丈夫です</p>
+  <div id="cmix">${mixRows}</div>
+  <button class="btn sm" type="button" id="cAddMix" style="margin-top:6px">＋ カラー剤を追加</button>
+  <label for="cMemo">部位・メモ（なくてもOK）</label><input id="cMemo" data-c="memo" value="${esc(st.memo)}" placeholder="例：根元・毛先" autocomplete="off">
+  <div class="cres" id="cres">${calcResHtml(r)}</div>
+  <div class="row"><button class="btn pri" type="button" id="cSave" style="flex:1">施術記録に入れる</button><button class="btn" type="button" id="cClear">入力を消す</button></div>
+  ${saved.length ? `<div class="csaved"><p class="hint" style="margin:10px 0 4px"><b>施術記録に入れる薬剤（${saved.length}件）</b>：カルテの「＋ 施術を記録」で「計算した薬剤を入れる」を押すと入ります</p><ul>${saved.map((x, i) => `<li><span>${esc(x)}</span><button type="button" class="cdel" data-sdel="${i}" aria-label="消す">×</button></li>`).join('')}</ul></div>` : ''}
+  </section>`;
+}
+// 入力のたびに、画面を作り直さずに結果だけ書きかえる（打っている欄のカーソルが飛ばないように）
+function calcRefresh() {
+  calcSaveSt(); const r = calcCompute(calcSt);
+  const box = $('#cres'); if (box) box.innerHTML = calcResHtml(r);
+  calcSt.mix.forEach((m, i) => { const g = $('#cg' + i); if (g) g.textContent = r && r.parts[i]?.ok ? r.parts[i].g + 'g' : '' });
+}
+$('#view').addEventListener('input', e => {
+  if (tab !== 'calc') return; const t = e.target;
+  if (t.dataset.c) calcSt[t.dataset.c] = t.value;
+  else if (t.dataset.m) calcSt.mix[+t.dataset.i][t.dataset.m] = t.value;
+  else return;
+  calcRefresh();
+});
+function calcClick(t) {
+  if (t.id === 'cAddMix') { calcSt.mix.push({ name: '', r: '' }); calcSaveSt(); render(); const ins = document.querySelectorAll('#cmix input[data-m="name"]'); ins[ins.length - 1]?.focus(); return true }
+  if (t.dataset.mdel !== undefined) { calcSt.mix.splice(+t.dataset.mdel, 1); if (!calcSt.mix.length) calcSt.mix = [{ name: '', r: '' }]; calcSaveSt(); render(); return true }
+  if (t.id === 'cClear') { calcSt = { memo: '', total: '', a: '1', b: '', mix: [{ name: '', r: '' }] }; calcSaveSt(); render(); return true }
+  if (t.id === 'cSave') {
+    const r = calcCompute(calcSt); if (!r) { toast('総量と比率を入れてください'); return true }
+    const a = calcSavedGet(); a.push(r.line); calcSavedSet(a.slice(-10)); render();
+    toast('覚えました。カルテの「＋ 施術を記録」で「計算した薬剤を入れる」を押すと入ります'); return true;
+  }
+  if (t.dataset.sdel !== undefined) { const a = calcSavedGet(); a.splice(+t.dataset.sdel, 1); calcSavedSet(a); render(); return true }
+  return false;
+}
 function adminView() {
   const em = can('edit_master');
   const sorting = em && menuSorting;
@@ -883,7 +971,7 @@ function visitForm(cid, b, ev) {
   <p class="hint" id="vsum"></p>
   ${S.products.length ? `<label>店販</label><div id="prows">${(ev ? ev.visit_items || [] : b?.items || []).filter(x => !x.product_id || S.products.some(p => p.id === x.product_id)).map(x => prow(x.product_id, x.qty)).join('')}</div>
   <button class="btn sm" type="button" id="addPr" style="margin-top:8px">＋ 店販を追加</button><p class="hint" id="psum"></p>` : ''}
-  <label for="v4">使った薬剤</label><textarea id="v4" name="chem" rows="5" class="tall" placeholder="例：&#10;根元 6Lv ナチュラル＋6% 1:1&#10;毛先 8Lv アッシュ＋3% 1:1.5&#10;放置 20分">${esc(ev?.chem)}</textarea>
+  <label for="v4">使った薬剤</label>${calcSavedGet().length ? `<button class="btn sm add" type="button" id="calcIns" style="margin:0 0 6px">計算した薬剤を入れる（${calcSavedGet().length}件）</button>` : ''}<textarea id="v4" name="chem" rows="5" class="tall" placeholder="例：&#10;根元 6Lv ナチュラル＋6% 1:1&#10;毛先 8Lv アッシュ＋3% 1:1.5&#10;放置 20分">${esc(ev?.chem)}</textarea>
   <label for="v5">メモ</label><textarea id="v5" name="memo" rows="5" class="tall" placeholder="次回の希望など">${esc(ev?.memo)}</textarea>
   <label for="v6">写真（最大${MAXP}枚・まとめて選べます）</label>${ev ? '<div class="pv ed" id="pk"></div>' : ''}<input id="v6" name="photo" type="file" accept="image/*" multiple>
   <p class="hint">ビフォー・アフター・前後左右など。1枚ずつ小さく圧縮して保存します</p><div class="pv" id="pv"></div><p class="hint warnt" id="pvw"></p>`, async fd => {
@@ -937,6 +1025,11 @@ function visitForm(cid, b, ev) {
   }
   $('#mrows').addEventListener('change', () => { touched = false; upd() });
   $('#mrows').addEventListener('click', e => { if (e.target.classList.contains('mx')) { e.target.parentElement.remove(); fixX(); touched = false; upd() } });
+  if ($('#calcIns')) $('#calcIns').onclick = () => {
+    const ta = $('#v4'), add = calcSavedGet().join('\n');
+    ta.value = ta.value.trim() ? ta.value.replace(/\s+$/, '') + '\n' + add : add;
+    calcSavedSet([]); $('#calcIns').remove(); toast('計算した薬剤を入れました');
+  };
   $('#addMr').addEventListener('click', () => { $('#mrows').insertAdjacentHTML('beforeend', mrow(opts, -1)); const ss = document.querySelectorAll('#mrows select'); ss[ss.length - 1].selectedIndex = -1; fixX(); upd() });
   $('#v3').addEventListener('input', () => { touched = true; upd() });
   upd();
@@ -1029,6 +1122,7 @@ $('#view').addEventListener('change', e => { if (e.target.id === 'sf' && e.targe
 $('#view').addEventListener('input', e => { if (e.target.id === 'q') { window._q = e.target.value; $('#clist').innerHTML = custList() } });
 $('#view').addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+  if (tab === 'calc' && calcClick(t)) return;
   try {
     if (d.row !== undefined) { window._row = d.row; document.querySelectorAll('[data-row]').forEach(b => b.setAttribute('aria-pressed', b.dataset.row === d.row)); $('#clist').innerHTML = custList() }
     else if (d.sort) { window._sort = d.sort; $('#kana').hidden = d.sort !== 'kana'; document.querySelectorAll('[data-sort]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sort === d.sort)); $('#clist').innerHTML = custList() }

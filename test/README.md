@@ -39,6 +39,7 @@ python3 test/walk_in.py       # 1つだけ
 | sort_menus.py / sort_products_staff.py / sort_single.py | 並び替え |
 | admin_layout.py | 管理タブの枠（明るい・暗い） |
 | no_double_tap_zoom.py | 2回すばやくたたいても画面が拡大されない（写真の拡大画面の「前」「次」など） |
+| color_calc.py | カラー剤の計算（下のタブ「計算」：総量と比率から g・何種類か混ぜる・施術記録の「使った薬剤」に入れる） |
 | swipe_back.py | 左端からのスワイプ・ブラウザの戻る |
 | legal_links.py | 利用規約・プライバシーポリシーへのリンク |
 | screenshots.py | 見本データを入れて主な画面の写真をとる（確かめるだけ） |
