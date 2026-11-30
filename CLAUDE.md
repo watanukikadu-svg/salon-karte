@@ -110,4 +110,6 @@
   - サブスクリプションの審査用スクリーンショット：`store/make_iap_screenshot.py` → `store/iap/paywall.png`
   - tokushoho.html の運営責任者は「綿貫和也」（11/26 決定）
   - 11/30：**Stripe の審査が通った**（支払い・入金とも有効）。1.1.0 の準備：PAY.debug を false にした（済み）、審査メモ（notes.txt）を 1.1.0 用に（課金の手順・RevenueCat）、説明文にカラー剤の計算・来店予定順、release_notes.txt（このバージョンの新機能）を作った。PAY.debug が false になったので、**beta/ に deploy_beta.sh で入れない**（beta の申し込みが本物の支払いになる）
-  - 出す前にやること：**main の beta/ を消す**、App Store Connect の商品、利用規約・プライバシーポリシーの改定日をそろえる、PLAN_ENFORCE=1、main に入れる
+  - 11/30：利用規約・プライバシーポリシー（11/30 改定）・特定商取引法の表記（11/30 制定）・サポートを **main に出した**（アプリ本体はまだ 1.0.0）。App Store Connect に 1.1.0 を作り、文・新機能・審査メモ・画面写真を送った（store.yml run 7）。審査メモは **4000文字まで**（超えると deliver が止まる）。**審査に通ったら自動で公開**（ユーザーが選んだ。Fastfile の automatic_release）。出す用のビルドは **50**
+  - **公開されたら（ユーザーから連絡が来たら）すぐやること**：ブランチを main に入れる（本番の Web 版を 1.1.0 に）・main の beta/ を消す・Supabase の Secrets に PLAN_ENFORCE=1。少しのあいだ iPhone（1.1.0）と Web（1.0.0）がずれるのは、ユーザーも了承済み
+  - 出す前にやること：ユーザーがサブスクリプション（月額・年額）の審査用スクリーンショットを入れる・ビルド50で TestFlight の支払いを確かめる・1.1.0 にビルド50とサブスクリプションを入れて審査に出す
