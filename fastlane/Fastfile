@@ -102,11 +102,11 @@ platform :ios do
       key_content: ENV.fetch("ASC_KEY_P8"),
     )
     submit = ENV["SUBMIT"] == "true"
-    # 審査の人へのメモとメールは、審査に出すときだけ送る
-    # （姓・名・電話番号は App Store Connect で手で入れてもらう。それがないと Apple が受け付けないため）
+    # 審査の人へのメモとメールは毎回送る（1.0.0 の審査で、姓・名・電話番号は App Store Connect に入っている）
+    # （姓・名・電話番号がないと Apple が受け付けない。そのときは App Store Connect で手で入れてもらう）
     # fastlane はレーンの中では fastlane フォルダを基準にするので、どちらからでも見つかるようにする
     rf = ->(name) { File.read(["review_information/#{name}", "fastlane/review_information/#{name}"].find { |f| File.exist?(f) }).strip }
-    review = submit ? { email_address: rf.("email_address.txt"), notes: rf.("notes.txt") } : nil
+    review = ENV["ONLY_SCREENSHOTS"] == "true" ? nil : { email_address: rf.("email_address.txt"), notes: rf.("notes.txt") }
     deliver(
       api_key: api_key,
       app_identifier: APP_ID,
@@ -120,7 +120,7 @@ platform :ios do
       run_precheck_before_submit: false,
       submit_for_review: submit,
       build_number: submit ? ENV.fetch("SUBMIT_BUILD") : nil,
-      automatic_release: false,
+      automatic_release: ENV["AUTO_RELEASE"] != "false", # 審査に通ったら自動で公開（1.1.0 からユーザーと決めた）
       app_review_information: review,
       submission_information: {
         add_id_info_uses_idfa: false,
