@@ -43,3 +43,4 @@ python3 test/walk_in.py       # 1つだけ
 | swipe_back.py | 左端からのスワイプ・ブラウザの戻る |
 | legal_links.py | 利用規約・プライバシーポリシーへのリンク |
 | screenshots.py | 見本データを入れて主な画面の写真をとる（確かめるだけ） |
+- `sort_next_booking.py`：顧客一覧の「来店予定順」（予約がある人だけ・近い順）
