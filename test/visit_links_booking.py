@@ -27,6 +27,12 @@ with sync_playwright() as p:
     pg.click('#addV');pg.wait_for_timeout(200);print('no booking today now -> note',pg.locator('.bklink').count())
     # 日付を一週間後に変えて保存 → その日の予約とつながる
     f=pg.evaluate("(()=>{const x=new Date();x.setDate(x.getDate()+7);return x.toISOString().slice(0,10)})()")
+    # 予約がないときは、メニューは空欄で始まる（最初のメニューを勝手に入れない）
+    v0=pg.eval_on_selector('#mrows select','e=>[e.value,e.options[e.selectedIndex].text]'); print('empty menu at start:',v0); assert v0==['','メニューを選ぶ'], v0
+    assert pg.input_value('#v3') in ('0',''), pg.input_value('#v3')
+    pg.click('#form button[type=submit]');pg.wait_for_timeout(300)
+    assert pg.locator('#sheet.open').count()==1, 'メニューなしで保存できてしまった'
+    pg.select_option('#mrows select',index=1);pg.wait_for_timeout(100)
     pg.fill('#v1',f);pg.click('#form button[type=submit]');pg.wait_for_timeout(500);print('date changed save:',st())
     pg.click('[data-ev] >> nth=0');pg.click('#delIn');pg.click('#form button[type=submit]');pg.wait_for_timeout(600);print('after delete visit:',st(),'walk-in rows',[x for x in pg.evaluate('__db.bookings') if x.get('walk_in')])
     print(errs);b.close()

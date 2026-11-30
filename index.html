@@ -950,7 +950,7 @@ function custPicker(id, except) {
 }
 
 const prow = (pid, q0) => `<div class="prw"><select name="pid" aria-label="店販商品">${pid ? '' : '<option value="" selected disabled>商品を選ぶ</option>'}${S.products.filter(p => p.active || p.id === pid).map(p => `<option value="${p.id}" ${p.id === pid ? 'selected' : ''}>${esc(p.name)}（${yen(p.price)}・在庫${p.stock}）</option>`).join('')}</select><input name="pq" type="number" inputmode="numeric" min="1" value="${q0 || 1}" aria-label="数"><button type="button" class="mx px" aria-label="この商品を外す">×</button></div>`;
-const mrow = (opts, sel) => `<div class="mrow"><select name="m" aria-label="メニュー">${opts.map((m, i) => `<option value="${i}" ${i === sel ? 'selected' : ''}>${esc(m.name)}（${yen(m.price)}）</option>`).join('')}</select><button type="button" class="mx" aria-label="このメニューを外す">×</button></div>`;
+const mrow = (opts, sel) => `<div class="mrow"><select name="m" aria-label="メニュー">${sel < 0 ? '<option value="" selected disabled>メニューを選ぶ</option>' : ''}${opts.map((m, i) => `<option value="${i}" ${i === sel ? 'selected' : ''}>${esc(m.name)}（${yen(m.price)}）</option>`).join('')}</select><button type="button" class="mx" aria-label="このメニューを外す">×</button></div>`;
 // その日のまだ来店していない予約（いちばん早い時間のもの）
 const openBooking = (cid, date) => S.bookings.filter(x => x.customer_id === cid && x.booked_on === date && x.status !== 'done').sort((a, c) => a.start_time.localeCompare(c.start_time))[0];
 function visitForm(cid, b, ev) {
@@ -967,7 +967,7 @@ function visitForm(cid, b, ev) {
   const startIdx = ev ? (ev.visit_menus || []).slice().sort((a, c) => a.sort - c.sort).map(l => pick(l.menu_name, +l.list_price))
     : b ? (b.menu_names || []).map((n, i) => pick(n, null, (b.menu_ids || [])[i])) : [];
   if (!opts.length) opts.push({ id: '', name: 'カット', price: 0, dur: 60 });
-  if (!startIdx.length) startIdx.push(0);
+  if (!startIdx.length) startIdx.push(-1); // 予約がないときは、メニューを空欄で始める（自分で選ぶ）
   let keep = ev ? photos(ev).slice() : [];
   const myStylist = ev ? ev.stylist_id : b ? b.stylist_id : (S.me.is_stylist ? S.me.id : '');
   open(`<h3>${ev ? '来店履歴を編集' : '施術を記録'}</h3>${!ev && b ? `<p class="hint bklink">${CAL_ICON}${jdate(b.booked_on)} ${hm(b.start_time)} の予約とつなげて記録します。保存すると、予約は「来店済み」になります。</p>` : ''}
@@ -1039,7 +1039,7 @@ function visitForm(cid, b, ev) {
     ta.value = ta.value.trim() ? ta.value.replace(/\s+$/, '') + '\n' + add : add;
     calcSavedSet([]); $('#calcIns').remove(); toast('計算した薬剤を入れました');
   };
-  $('#addMr').addEventListener('click', () => { $('#mrows').insertAdjacentHTML('beforeend', mrow(opts, -1)); const ss = document.querySelectorAll('#mrows select'); ss[ss.length - 1].selectedIndex = -1; fixX(); upd() });
+  $('#addMr').addEventListener('click', () => { $('#mrows').insertAdjacentHTML('beforeend', mrow(opts, -1)); fixX(); upd() });
   $('#v3').addEventListener('input', () => { touched = true; upd() });
   upd();
   const room = () => Math.max(0, MAXP - keep.length);
