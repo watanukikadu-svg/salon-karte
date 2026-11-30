@@ -1,40 +1,36 @@
 Thank you for reviewing 美容室カルテ. Here is information about the app and what is new in version 1.1.0.
 
-1. SCREEN RECORDING
-A screen recording captured on a physical iPhone was provided with version 1.0.0. It begins with launching the app and shows the typical flow: starting the app, adding a customer, adding a booking, recording a treatment with a photo, the sales screen, shop registration (account creation), logout and login, and account deletion.
+1. PURPOSE AND TARGET AUDIENCE
+美容室カルテ ("Beauty Salon Karte") is a customer-record app for small hair salons in Japan, used by salon owners and stylists. It keeps each customer's visit history, treatment notes, hair photos, bookings, sales and staff on one iPhone. It is available to any hair salon and is not made for one specific company or organization.
 
-2. PURPOSE AND TARGET AUDIENCE
-美容室カルテ ("Beauty Salon Karte") is a customer-record app for small hair salons in Japan, used by salon owners and stylists. Many small salons still keep customer records ("karte") on paper. The app keeps each customer's visit history, treatment notes, hair photos, bookings, sales and staff on one iPhone, so a stylist can check what was done last time before the customer sits down. It is available to any hair salon and is not made for one specific company or organization.
-
-3. HOW TO USE THE APP (NO LOGIN CREDENTIALS NEEDED)
-- No account is needed to review the app. On the first screen, tap "はじめる" (Start). A trial shop is created automatically (anonymous sign-in), and every feature can be used immediately.
-- Add a customer: "顧客カルテ" (Customers) tab > "＋ 新しいお客様" (New customer) button at the bottom right.
+2. HOW TO USE THE APP (NO LOGIN CREDENTIALS NEEDED)
+- On the first screen, tap "はじめる" (Start). A trial shop is created automatically (anonymous sign-in), and every feature can be used immediately.
+- Add a customer: "カルテ" (Customers) tab > "＋ 新しいお客様" (New customer) at the bottom right.
 - Add a booking: "予約" (Bookings) tab > "＋ 予約を追加" (Add booking).
-- Record a treatment: open a customer > "＋ 施術を記録" (Record treatment). Up to 9 photos can be added per visit.
+- Record a treatment: open a customer > "＋ 施術を記録" (Record treatment). Up to 9 photos per visit.
+- Color calculator (new): "計算" (Calculator) tab. Enter the total amount and the ratio of hair color to developer; the app shows the grams of each.
 - Sales: "売上" (Sales) tab.
-- Account registration: "管理" (Admin) tab > "お店を登録する" (Register shop). Enter a shop name, a shop code and a password. Registration is only needed to add staff or to use the shop on another device.
-- Logout: "管理" (Admin) tab > "ログアウト" (Log out).
-- Login: on the login screen, enter the shop code and password. The staff ID can be left empty for the owner.
-- Account deletion: "管理" (Admin) tab > bottom of the screen > "お店とアカウントを消去する" (Delete shop and account) > type 消去 to confirm. All of the shop's data is deleted from the server.
-- There is no user-generated content shared between users; each shop can only see its own data.
-- Color calculator (new in 1.1.0): "計算" (Calculator) tab. Enter the total amount and the ratio of hair color to developer; the app shows the grams of each. "施術記録に入れる" (Add to treatment record) saves the result so it can be inserted into a treatment record.
+- Register the shop (account creation): "管理" (Admin) tab > "お店を登録する" (Register shop). Enter a shop name, a shop code and a password.
+- Logout / login: "管理" (Admin) tab > "ログアウト" (Log out). To log in, enter the shop code and password (the staff ID can be empty for the owner).
+- Account deletion: "管理" (Admin) tab > bottom > "お店とアカウントを消去する" (Delete shop and account) > type 消去 to confirm. All of the shop's data is deleted from the server.
+- There is no content shared between users; each shop can only see its own data.
 
-IN-APP PURCHASES (NEW IN 1.1.0)
-- The app offers one auto-renewable subscription group, "有料プラン" (Paid plan), with two products: monthly (salonkarte_pro_monthly, ¥600) and yearly (salonkarte_pro_yearly, ¥6,000).
+3. IN-APP PURCHASES (NEW IN 1.1.0)
+- One auto-renewable subscription group, "有料プラン" (Paid plan): monthly (salonkarte_pro_monthly, ¥600) and yearly (salonkarte_pro_yearly, ¥6,000).
 - Every feature is free for the first 6 months after the shop is created. After that, or to add staff accounts, the shop needs the paid plan. One subscription covers the owner and all staff of the shop. Only the owner can subscribe.
-- How to reach the subscription screen: tap "はじめる" (Start) > "管理" (Admin) tab > "お店を登録する" (Register shop) and register a shop > "管理" (Admin) tab > "アカウント" (Account) section > "有料プランを見る" (See paid plan). Tapping "＋ 追加" (Add) in the "スタッフ" (Staff) section also opens it.
-- The subscription screen shows the price and period of each plan, explains auto-renewal and how to cancel, and has "購入を復元する" (Restore purchases) and links to the Terms of Use (EULA) and the Privacy Policy.
-- The purchase is made with Apple In-App Purchase. Subscription status is managed by RevenueCat.
+- To open the subscription screen: tap "はじめる" (Start) > "管理" (Admin) tab > "お店を登録する" (Register shop) and register a shop > "管理" (Admin) tab > "アカウント" (Account) > "有料プランを見る" (See paid plan). "＋ 追加" (Add) in the "スタッフ" (Staff) section also opens it.
+- The screen shows the price and period of each plan, explains auto-renewal and cancellation, and has "購入を復元する" (Restore purchases) and links to the Terms of Use (EULA) and the Privacy Policy.
+- Purchases in the app use Apple In-App Purchase only.
 
 4. EXTERNAL SERVICES
-- Supabase (supabase.com, Tokyo region): database, authentication (anonymous sign-in for the trial, and shop code + password login) and photo storage.
-- RevenueCat (revenuecat.com): manages the status of the in-app subscription. Purchases in the iOS app are made only with Apple In-App Purchase.
+- Supabase (Tokyo region): database, authentication and photo storage.
+- RevenueCat: manages the status of the subscription.
 The app does not use any advertising, analytics or AI service.
 
 5. REGIONAL DIFFERENCES
-The app works the same in every region where it is available. The interface is in Japanese. The app is not distributed in mainland China.
+The app works the same in every region where it is available. The interface is in Japanese. It is not distributed in mainland China or the European Union.
 
 6. REGULATED INDUSTRY / THIRD-PARTY MATERIAL
-Not applicable. The app is a record-keeping tool for hair salons. It does not provide medical, financial or legal services, and it does not use protected third-party material.
+Not applicable. The app is a record-keeping tool for hair salons and does not use protected third-party material.
 
 Contact: STAYGOLD, watakadu@icloud.com
