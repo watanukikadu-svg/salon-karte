@@ -45,7 +45,13 @@ window.__rc=[];window.RCPurchases=(o=>new Proxy(o,{get:(t,k)=>k in t?t[k]:(()=>P
 
 with sync_playwright() as p:
     # 1) Web：無料期間中・課金なし → 管理タブにプラン、スタッフ追加で有料プランの案内 → 部品で日本語の申し込み
-    b, pg, errs, calls = setup(p, "", sync={'ok': True, 'plan_until': FUTURE, 'plan_store': 'rc_billing', 'management_url': 'https://billing.example/manage'})
+    # ふつう（原因調べ用の設定がオフ）は、本番のキーで申し込み画面を出す
+    b, pg, errs, calls = setup(p, "")
+    pg.click('nav.tabs button[data-tab=admin]'); pg.wait_for_timeout(200); pg.click('#addS'); pg.wait_for_timeout(400)
+    check('Web：ふつうは本番のキー（rcb_ で始まり、rcb_sb_ ではない）', pg.evaluate('__webcfg.apiKey').startswith('rcb_') and not pg.evaluate('__webcfg.apiKey').startswith('rcb_sb_'), pg.evaluate('__webcfg'))
+    check('ふつうは原因調べ用の記録を出さない', 'RevenueCat の記録' not in pg.inner_text('#form') and 'ログ' not in pg.inner_text('#form'))
+    b.close()
+    b, pg, errs, calls = setup(p, "window.__pay={debug:true};", sync={'ok': True, 'plan_until': FUTURE, 'plan_store': 'rc_billing', 'management_url': 'https://billing.example/manage'})
     pg.click('nav.tabs button[data-tab=admin]'); pg.wait_for_timeout(200)
     acc = pg.inner_text('.acc')
     check('管理タブにプラン（無料期間）', '無料期間' in acc, acc.replace('\n', ' '))
@@ -201,7 +207,7 @@ with sync_playwright() as p:
     check('エラーなし(11)', not errs, errs); b.close()
 
     # 9d) アプリ：Apple が「やめた」と返した → サーバーに確かめに行き、理由を画面に残す
-    CANCEL = NATIVE.replace("purchasePackage:async o=>{", "purchasePackage:async o=>{const e=new Error('Purchase was cancelled.');e.code='1';e.userCancelled=true;throw e;")
+    CANCEL = NATIVE.replace("window.__pay={iosKey:'appl_test'};", "window.__pay={iosKey:'appl_test',debug:true};").replace("purchasePackage:async o=>{", "purchasePackage:async o=>{const e=new Error('Purchase was cancelled.');e.code='1';e.userCancelled=true;throw e;")
     CANCEL = CANCEL.replace("configure:async o=>{", "setLogLevel:async()=>{},setLogHandler:cb=>{window.__log=cb},configure:async o=>{").replace(
         "purchasePackage:async o=>{const e", "purchasePackage:async o=>{__log&&__log({logLevel:'ERROR',message:'StoreKit test log'});const e")
     b, pg, errs, calls = setup(p, EXPIRED + CANCEL)

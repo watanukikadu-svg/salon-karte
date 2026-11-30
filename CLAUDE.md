@@ -109,4 +109,5 @@
   - 11/30：App のプライバシーに「購入」（アプリの機能・ユーザに関連付け・トラッキングなし）を足して公開した（全7種類・済み）。データの種類を編集すると、全部の種類を設定し直す必要がある
   - サブスクリプションの審査用スクリーンショット：`store/make_iap_screenshot.py` → `store/iap/paywall.png`
   - tokushoho.html の運営責任者は「綿貫和也」（11/26 決定）
-  - 出す前にやること：**PAY.debug を false にする（原因調べ用の記録を消す・Web は本番の申し込みページになる）**、**main の beta/ を消す**、App Store Connect の商品、利用規約・プライバシーポリシーの改定日をそろえる、PLAN_ENFORCE=1、main に入れる
+  - 11/30：**Stripe の審査が通った**（支払い・入金とも有効）。1.1.0 の準備：PAY.debug を false にした（済み）、審査メモ（notes.txt）を 1.1.0 用に（課金の手順・RevenueCat）、説明文にカラー剤の計算・来店予定順、release_notes.txt（このバージョンの新機能）を作った。PAY.debug が false になったので、**beta/ に deploy_beta.sh で入れない**（beta の申し込みが本物の支払いになる）
+  - 出す前にやること：**main の beta/ を消す**、App Store Connect の商品、利用規約・プライバシーポリシーの改定日をそろえる、PLAN_ENFORCE=1、main に入れる
