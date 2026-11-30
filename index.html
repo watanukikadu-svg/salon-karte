@@ -595,7 +595,10 @@ function custList() {
   const shown = c => sk === 'kana' || (sk === 'next' ? !!nextBooking(c.id) : lastVisit(c.id) && (sk !== 'bday' || c.birthday));
   const list = S.customers.filter(c => (!q0 || (c.name + c.kana + c.tel).includes(q0)) && (!kr || rowOf(c.kana) === kr) && shown(c)).sort(cmp);
   const right = c => { if (sk === 'next') { const b = nextBooking(c.id); if (!b) return ''; const d = Math.round((new Date(b.booked_on + 'T00:00') - new Date(T + 'T00:00')) / 864e5); return `予約 ${jdate(b.booked_on)} <span class="num">${hm(b.start_time)}</span><br><b class="${d <= 3 ? 'soon' : ''}">${d === 0 ? '今日' : d === 1 ? '明日' : 'あと' + d + '日'}</b>` }
-    if (sk === 'bday') { const n = nextBday(c.birthday); return n ? `誕生日 ${n.m}/${n.d}<br><b class="${n.days <= 30 ? 'soon' : ''}">${n.days === 0 ? '今日！' : 'あと' + n.days + '日'}</b>` : '誕生日 未登録' } const l = lastVisit(c.id); return l ? '前回 ' + jdate(l.visited_on) : '来店なし' };
+    if (sk === 'bday') { const n = nextBday(c.birthday); return n ? `誕生日 ${n.m}/${n.d}<br><b class="${n.days <= 30 ? 'soon' : ''}">${n.days === 0 ? '今日！' : 'あと' + n.days + '日'}</b>` : '誕生日 未登録' } const l = lastVisit(c.id); if (!l) return '来店なし';
+    // 最終来店日で並べたときは、何日前かも出す（来店予定順の「あと◯日」と同じ形）
+    if (sk === 'last') { const d = Math.round((new Date(T + 'T00:00') - new Date(l.visited_on + 'T00:00')) / 864e5); return `前回 ${jdate(l.visited_on)}<br><b>${d <= 0 ? '今日' : d === 1 ? '昨日' : d + '日前'}</b>` }
+    return '前回 ' + jdate(l.visited_on) };
   let prev = '';
   return `<ul class="list">${list.map(c => { const g = sk === 'kana' ? rowOf(c.kana) : '', head = g && g !== prev ? `<li class="gh">${g === '他' ? 'その他' : g + '行'}</li>` : ''; prev = g || prev;
     return head + `<li><button data-open="${c.id}">${avatar(c)}<span><span class="nm">${esc(c.name)}</span><br><span class="kn">${esc(c.kana)}</span></span><span class="last">${right(c)}</span></button></li>` }).join('')}</ul>
