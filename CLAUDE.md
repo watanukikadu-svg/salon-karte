@@ -86,7 +86,7 @@
 - ほかの端末の変更をすぐ画面に出す（リアルタイム更新）
 - 予約から見込める売上の表示
 - **ネット予約**（11/30 ユーザーが「そのうちつけたい」。まだ何も決めていない。別のチャットでも相談したとのことなので、始めるときに中身を聞く）
-- **課金（1.1.0。ブランチ claude/upbeat-ride-hdgmuc で作成中。main にはまだ入れていない）**：値段 iPhone（Apple）月600円／年6000円、Web（カード）も月600円／年6000円（11/28 に500円から変更。手数料を考えて同じ値段にそろえた）。人数で値段は変えない。iPhone アプリの中で Web の申し込み・値段は案内しない（Apple の決まり）
+- **課金（1.1.0。12/1 に App Store で公開・main にも入れた）**：値段 iPhone（Apple）月600円／年6000円、Web（カード）も月600円／年6000円（11/28 に500円から変更。手数料を考えて同じ値段にそろえた）。人数で値段は変えない。iPhone アプリの中で Web の申し込み・値段は案内しない（Apple の決まり）
   - しくみ：RevenueCat。お客様ID＝お店のID（salons.id）、権利（entitlement）の名前は `pro`。iPhone は `@revenuecat/purchases-capacitor`（build.mjs が esbuild で www/purchases.js にまとめ、window.RCPurchases で使う。Web 版には入らない）。Web は RevenueCat の Web Purchase Link（Stripe）に、お店のIDをつけて開く
   - 払ったかどうか：`salons.plan_until`（期限）・`plan_store`・`plan_checked_at`（migrations/salons_plan.sql。アプリからは書きかえられない）。Edge Function の `sync_plan`（RevenueCat の V1 API に聞いて書く）と webhook（body に event）で更新
   - 画面：使いはじめて6か月（salons.created_at から）すぎて未払い → 「有料プラン」の画面だけ（ログアウト・消去はできる）。スタッフ追加も未払いなら有料プランの案内。管理タブのアカウント欄に「プラン」と「有料プラン」ボタン。申し込みはオーナーだけ
@@ -111,6 +111,8 @@
   - tokushoho.html の運営責任者は「綿貫和也」（11/26 決定）
   - 11/30：**Stripe の審査が通った**（支払い・入金とも有効）。1.1.0 の準備：PAY.debug を false にした（済み）、審査メモ（notes.txt）を 1.1.0 用に（課金の手順・RevenueCat）、説明文にカラー剤の計算・来店予定順、release_notes.txt（このバージョンの新機能）を作った。PAY.debug が false になったので、**beta/ に deploy_beta.sh で入れない**（beta の申し込みが本物の支払いになる）
   - 11/30：利用規約・プライバシーポリシー（11/30 改定）・特定商取引法の表記（11/30 制定）・サポートを **main に出した**（アプリ本体はまだ 1.0.0）。App Store Connect に 1.1.0 を作り、文・新機能・審査メモ・画面写真を送った（store.yml run 7）。審査メモは **4000文字まで**（超えると deliver が止まる）。**審査に通ったら自動で公開**（ユーザーが選んだ。Fastfile の automatic_release）。出す用のビルドは **50**
-  - **公開されたら（ユーザーから連絡が来たら）すぐやること**：ブランチを main に入れる（本番の Web 版を 1.1.0 に）・main の beta/ を消す・Supabase の Secrets に PLAN_ENFORCE=1。少しのあいだ iPhone（1.1.0）と Web（1.0.0）がずれるのは、ユーザーも了承済み
   - 11/30：**ビルド50の TestFlight で支払いを確認（合格）**。testestes で申し込むと、同じ Apple アカウントの前の申し込み（11/28 に STAYGOLD で試したもの）が testestes に移って有料プラン（app_store）になった。1つの Apple アカウントの申し込みは1つのお店だけ（別のお店で使うとそちらに移る）。STAYGOLD は promotional のまま
-  - 11/30：**1.1.0（ビルド50）を審査に出した**（提出物：iOS アプリ 1.1.0・月額・年額・グループ「有料プラン」の4項目。サブスクリプションの審査用スクリーンショットも入れた）。審査に通ったら自動で公開。公開の連絡が来たら、上の「公開されたらすぐやること」をする
+  - 11/30：**1.1.0（ビルド50）を審査に出した**（提出物：iOS アプリ 1.1.0・月額・年額・グループ「有料プラン」の4項目。サブスクリプションの審査用スクリーンショットも入れた）。
+  - **12/1：1.1.0 が審査に通り、App Store で公開された**。同じ日に、ブランチを main に入れて本番の Web 版も 1.1.0 にし、main の beta/ を消した（deploy_beta.sh はもう使わない）
+  - **まだ：Supabase の Secrets に PLAN_ENFORCE=1**（ユーザーがダッシュボードの Edge Functions → Secrets で入れる。スマホの Claude アプリでは MCP の入力画面が出せず「拒否」しかできなかった）。入るまでは、画面では止めるがサーバーではスタッフ追加を止めない
+
