@@ -25,7 +25,7 @@
     - 直したら Supabase の MCP（deploy_edge_function）で、ファイルの中身を丸ごと送ってデプロイする
   - あとから足したデータベースの変更は `supabase/migrations/` に控えがある（どれも本番に適用済み）
   - Supabase の設定で「Allow anonymous sign-ins」をオンにしてある（お試しに必要）
-  - Supabase は今は無料プラン。本番でお客様のデータを預かる前に有料（バックアップあり）にするよう伝えてある
+  - Supabase は **11/29 に Pro（有料）にした**（毎日のバックアップ7日分・止まらない・Spend cap はオン）。同じ組織に別のプロジェクト model-match-mvp もある（2つ目はサーバー代が追加でかかることがあると伝えた）
 
 ## アプリ（iPhone・Android）
 - Capacitor で `index.html` を包んでいる。`npm run build`（`scripts/build.mjs`）で `www/` を作り、`npx cap sync` で ios/ android/ に入れる。`www/` は git に入れない。
@@ -35,6 +35,7 @@
   - 動かし方：`gh api -X POST repos/watanukikadu-svg/salon-karte/actions/workflows/ios-release.yml/dispatches -f ref=main`
   - ビルド番号＝実行の番号。終わると TestFlight に届く（ユーザーは TestFlight の一番新しい番号を入れる）
   - 結果のログは `ci-logs` ブランチ（`git fetch --depth 1 origin ci-logs` → `git show origin/ci-logs:ios-ci.log`）
+  - ビルドは1つずつ順番に動く（concurrency）。同時に動くと先に終わったほうが、もう一方の証明書を取り消して「Certificate Revoked」で失敗するため（ビルド45）
   - ときどき GitHub 側で「取り消し（cancelled）」になることがある。アプリの中身の問題ではない。次のビルドに変更は全部入る
   - GitHub の Secrets：APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8（ユーザーが登録済み）
 - **iPhone 専用・縦向きだけ**（TARGETED_DEVICE_FAMILY = 1。iPad 用の画面写真がいらないように）
@@ -45,7 +46,7 @@
   - 結果のログは `store-logs` ブランチ
   - 審査の連絡先（姓・名・電話番号）が App Store Connect に入っていないと、文を送る作業は「No data」などで止まる（画面写真だけなら送れる）
   - 価格・年齢制限・App のプライバシー・審査の連絡先は、ユーザーが App Store Connect で手で入れる
-  - 配信は**中国本土を外している**（中国向けの特別な手続きが必要になるため）。審査に出すとき「きまりの手続きが済んでいない」と止められたら、配信する国を確かめる
+  - 配信は**中国本土と EU の27か国を外している**（中国は特別な手続きが必要。EU はデジタルサービス法でトレーダーとして住所・電話番号の公開が必要になるため、11/29 にユーザーと相談して EU では配信しないことにした）。審査に出すとき「きまりの手続きが済んでいない」と止められたら、配信する国を確かめる
 - サポートのページ：`support.html`
 - Android 版は作る仕組みはあるが出さない（Google Play の「テスター12人・14日」の決まりがあるため）。ANDROID_KEYSTORE_PASSWORD も今は登録していない。
 - アイコン：紺の背景に金色のはさみ（ユーザーが ChatGPT で作った絵）。`icons/icon-1024.png` が元。
@@ -63,12 +64,15 @@
   - 何も入れていないときは「来店周期から、そろそろ来店しそうなお客様」：目安の日（前回の来店＋周期）の**前後14日以内**で、**予約がない人**を近い順に最大6人。**いなければ何も出さない**。周期は来店の間隔の真ん中の値（7日未満は数えない、1回だけの人はお店全体の値）。今日より先の日付の来店は数えない。
   - メニューは複数入れられる（各行の右に金額）。店販（買う予定の商品）も入れられる（在庫は施術を記録したときだけ減る）。
 - **予約と施術記録**：「来店完了」ボタンはない。カルテの「＋ 施術を記録」で、その日のまだ来店していない予約があれば自動でつながる（予約が「来店済み」に）。予約がない日に記録すると、その日時で「予約なしで来店」の予約を自動で作る（walk_in）。記録を消すと、walk_in の予約は消え、ふつうの予約は「まだ来店していない」に戻る。
+- **施術を記録のメニュー**：予約とつながらないときは、メニューは空欄（「メニューを選ぶ」）で始まる。最初のメニューを勝手に入れない（11/30）。選ばずに保存すると「メニューを1つ以上選んでください」
 - **売上**：施術記録だけから数える（予約は数えない）。
 - **予約画面**：リスト／タイムライン（横が時間、縦がスタッフ）を切り替えられる。予約カードに顔アイコン。取消ボタンはカードの右端。
 - **誕生日の入力**：カレンダーの小窓（iPhone で閉じにくい）は使わず、「年・月・日」の3つの選択。年は今年から1920年まで新しい順。すべて空なら未登録。
 - **顧客一覧**：「＋ 新しいお客様」は画面右下（下のタブのすぐ上）にいつも出る丸いボタン。PCでは真ん中の列の右端にそろえる。
+- **顧客一覧の並び替え**：ふりがな順・最終来店日・**来店予定順**（11/30 追加。これからの予約＝今日以降・まだ来店していない予約がある人だけを、いちばん近い予約の日時順。右に予約の日時と「今日・明日・あと◯日」）・誕生日が近い順。最終来店日で並べたときは前回の日付の下に「今日・昨日・◯日前」。ボタンは1列で横にずらせる
 - **カルテ画面**：プロフィール → 「予約を入れる」（濃い青緑）→「＋ 施術を記録」（赤）→「これからの予約」→「来店履歴」。
 - **管理タブ**：サロンメニュー・店販商品・スタッフ・アカウントをそれぞれ枠で囲む。メニュー・店販・スタッフは並び替えできる（スタッフはオーナーだけ）。ログイン・ログアウトのボタンあり（お試し中は、消える前に登録をすすめる）。
+- **カラー剤の計算**（11/29 追加・1.1.0）：下のタブ「計算」（カルテ・予約・計算・売上・管理。一番左のタブは「カルテ」、上の見出しは「顧客カルテ」）。総量と比率（カラー剤：オキシ、毎回数字で入れる。最初から「1」は入れない）から g を出す。オキシの濃度（なくてもよい。1.5・3・4.5・6% のボタンか打ち込み）は「オキシ6%」のように書く（1g 単位・合計がぴったり総量になる）。カラー剤は何種類でも混ぜられる（剤の名前と割合で分ける）。部位・メモも入れられる。画面は管理タブのように項目ごとの枠（総量・比率・オキシの濃度・カラー剤の中身・部位・メモ・結果・施術記録に入れる薬剤）に分ける。「施術記録に入れる」で覚えておき（この端末の localStorage：calc-saved）、施術記録の「使った薬剤」の上の「計算した薬剤を入れる」で入る。入力はこの端末に覚えておく（calc）
 - **戻る**：左端から右へスワイプ、ブラウザの戻るで、写真の拡大 → 入力シート → カルテ詳細 の順に閉じる。
 
 ## テスト
@@ -77,8 +81,36 @@
 - 直したら、全部のテストを通してから push する。
 
 ## これから（ユーザーと話したが、まだやっていないこと）
-- App Store への申請：**2026年11月24日に、ビルド28（1.0.0）で審査に出した（審査待ち）**。自動で公開しない設定なので、通ったら App Store Connect で「このバージョンをリリース」を押してもらう。通らなかったら、App Review のメッセージを見て直して出し直す
-- Supabase を有料プランにする（本番で使う前）
+- App Store への申請：2026年11月24日にビルド28（1.0.0）で出したが「2.1 情報が足りない」で戻された。iPhone で撮った画面の録画と、5つの質問の答え（`fastlane/review_information/notes.txt` に書いた）を求められた。11月25日に、録画とメモをつけて出し直した。11月27日に審査に通り、**11月28日に App Store で公開した（1.0.0）**。App Store のページ：https://apps.apple.com/jp/app/id6838323418（アプリの番号 6838323418）
 - 長く使われていないお試し店の掃除、お試し6か月の期限をサーバー側でも守る
 - ほかの端末の変更をすぐ画面に出す（リアルタイム更新）
 - 予約から見込める売上の表示
+- **ネット予約**（11/30 ユーザーが「そのうちつけたい」。まだ何も決めていない。別のチャットでも相談したとのことなので、始めるときに中身を聞く）
+- **課金（1.1.0。ブランチ claude/upbeat-ride-hdgmuc で作成中。main にはまだ入れていない）**：値段 iPhone（Apple）月600円／年6000円、Web（カード）も月600円／年6000円（11/28 に500円から変更。手数料を考えて同じ値段にそろえた）。人数で値段は変えない。iPhone アプリの中で Web の申し込み・値段は案内しない（Apple の決まり）
+  - しくみ：RevenueCat。お客様ID＝お店のID（salons.id）、権利（entitlement）の名前は `pro`。iPhone は `@revenuecat/purchases-capacitor`（build.mjs が esbuild で www/purchases.js にまとめ、window.RCPurchases で使う。Web 版には入らない）。Web は RevenueCat の Web Purchase Link（Stripe）に、お店のIDをつけて開く
+  - 払ったかどうか：`salons.plan_until`（期限）・`plan_store`・`plan_checked_at`（migrations/salons_plan.sql。アプリからは書きかえられない）。Edge Function の `sync_plan`（RevenueCat の V1 API に聞いて書く）と webhook（body に event）で更新
+  - 画面：使いはじめて6か月（salons.created_at から）すぎて未払い → 「有料プラン」の画面だけ（ログアウト・消去はできる）。スタッフ追加も未払いなら有料プランの案内。管理タブのアカウント欄に「プラン」と「有料プラン」ボタン。申し込みはオーナーだけ
+  - index.html の `PAY`（iosKey＝RevenueCat の Apple 用公開キー appl_…、webLink＝Web Purchase Link）が空の間は「準備中」と出る
+  - Supabase の Secrets（ユーザーがダッシュボードで入れる）：RC_SECRET_KEY（V1 の秘密の鍵）、RC_WEBHOOK_AUTH（webhook の Authorization の値）。PLAN_ENFORCE=1 でサーバーもスタッフ追加を止める（1.1.0 を出すときにオン）
+  - サーバーの処理（sync_plan・webhook）と salons の欄は本番に入れ済み（今のアプリには影響なし）
+  - 済んだ設定（11/24）：RevenueCat のアカウント・アプリ「美容室カルテ (App Store)」（アプリ内課金キー・App Store Connect API キー・Apple のサーバー通知 URL）、商品 salonkarte_pro_monthly（¥600）・salonkarte_pro_yearly（¥6,000）（グループ「有料プラン」）、権利 pro、Offering default（$rc_monthly・$rc_annual）、PAY.iosKey、Supabase の RC_SECRET_KEY・RC_WEBHOOK_AUTH、RevenueCat の webhook（テストで 200 を確認）
+  - RevenueCat が自動で作った見本（Test Store の商品・権利「美容室カルテ_pro」）は使わない。消さずに置いてある
+  - 注意：課金の部品（window.RCPurchases）は then も含めどんな名前にも反応するので、async 関数から返したり await したりすると永久に止まる（ビルド33までの「準備で時間切れ」の原因）。テストの偽物も同じ作り（Proxy）にしてある
+  - 11/27：有料アプリ契約・銀行口座・納税フォーム（W-8BEN と米国外の証明書）はすべて有効。月額・年額とも Ready to Submit。年額プランは「審査用に追加」で提出物の下書きに入っている（1.1.0 と一緒に出す）
+  - 11/28：**TestFlight（ビルド37）でお試しの支払いが成功**（STAYGOLD のお店。salons.plan_until・plan_store=app_store が入り、画面も有料プランに変わった）。TestFlight の月額は1日で1か月分が過ぎる。
+    - 途中で「支払い画面が出ずにすぐ『やめた』（SKErrorDomain 2 / SKInternalErrorDomain 13）」になったが、**iPhone の再起動で直った**（アプリの不具合ではなかった）。同じことを言われたら、まず再起動をすすめる
+    - そのとき試しに StoreKit 1 にしたが、元の既定（StoreKit 2）に戻した。**出す前にもう一度 TestFlight で支払いを確かめる**
+  - 11/28：Apple のスモールビジネスプログラム（手数料15%）に申し込んだ（関連する開発者アカウントは「なし」）。結果はメールで届く
+  - 11/28：Stripe のアカウントを作り、本番の有効化（本人確認）を出して審査中。セキュリティ対策措置状況申告書は「従業員」が対策・ログイン対策は「ログイン試行回数の制限」（Supabase Auth の Rate Limits：sign-ups and sign-ins 30回/5分）で答えた
+  - 11/28：RevenueCat の Web（RevenueCat Billing・Stripe とつないだ）・商品 salonkarte_web_monthly（¥600）・salonkarte_web_yearly（¥6,000）・pro と default につないだ・Web Purchase Link（本番 https://pay.rev.cat/wlszzzqfjmgsxngb/ ・お試し https://pay.rev.cat/sandbox/iioniuxwwqfhjjqx/）。PAY.debug のときはお試し用を使う
+  - 11/29：Web の申し込みを **RevenueCat の Web 用の部品（purchases-js 1.74.0・jsdelivr から必要なときだけ読む）** に切りかえ。美容室カルテの画面の上で **日本語（selectedLocale: 'ja'）** の申し込み画面を出す（Web Purchase Link は日本語にできないため。部品が読めないときだけ Web Purchase Link に切りかえる）。キー：PAY.webKey（rcb_…）・PAY.webKeySandbox（rcb_sb_…、PAY.debug のとき）。領収書の PDF は英語のまま（RevenueCat の決まり）。11/29 にお試しで成功（申し込み画面・RevenueCat からのメールとも日本語。メールの言い方は「定期購読」で変えられない）
+  - **お試し用の Web 版を main の `beta/` に置いた**（https://watanukikadu-svg.github.io/salon-karte/beta/ 。`bash scripts/deploy_beta.sh` でブランチの中身をコピーする。データは本番と同じ）。**1.1.0 を出すときに beta/ を消す**
+  - 自分のお店（STAYGOLD）は、RevenueCat の Customers →「+ Grant」で pro を Lifetime（無料・期限なし）であげた（11/30 にアプリで「有料プラン（期限なし）」と出るのを確認・済み）。期限なし（plan_until が2100年より先、または plan_store が promotional）のときは「有料プラン（期限なし）」と出し、解約・自動更新の案内は出さない
+  - 11/30：App のプライバシーに「購入」（アプリの機能・ユーザに関連付け・トラッキングなし）を足して公開した（全7種類・済み）。データの種類を編集すると、全部の種類を設定し直す必要がある
+  - サブスクリプションの審査用スクリーンショット：`store/make_iap_screenshot.py` → `store/iap/paywall.png`
+  - tokushoho.html の運営責任者は「綿貫和也」（11/26 決定）
+  - 11/30：**Stripe の審査が通った**（支払い・入金とも有効）。1.1.0 の準備：PAY.debug を false にした（済み）、審査メモ（notes.txt）を 1.1.0 用に（課金の手順・RevenueCat）、説明文にカラー剤の計算・来店予定順、release_notes.txt（このバージョンの新機能）を作った。PAY.debug が false になったので、**beta/ に deploy_beta.sh で入れない**（beta の申し込みが本物の支払いになる）
+  - 11/30：利用規約・プライバシーポリシー（11/30 改定）・特定商取引法の表記（11/30 制定）・サポートを **main に出した**（アプリ本体はまだ 1.0.0）。App Store Connect に 1.1.0 を作り、文・新機能・審査メモ・画面写真を送った（store.yml run 7）。審査メモは **4000文字まで**（超えると deliver が止まる）。**審査に通ったら自動で公開**（ユーザーが選んだ。Fastfile の automatic_release）。出す用のビルドは **50**
+  - **公開されたら（ユーザーから連絡が来たら）すぐやること**：ブランチを main に入れる（本番の Web 版を 1.1.0 に）・main の beta/ を消す・Supabase の Secrets に PLAN_ENFORCE=1。少しのあいだ iPhone（1.1.0）と Web（1.0.0）がずれるのは、ユーザーも了承済み
+  - 11/30：**ビルド50の TestFlight で支払いを確認（合格）**。testestes で申し込むと、同じ Apple アカウントの前の申し込み（11/28 に STAYGOLD で試したもの）が testestes に移って有料プラン（app_store）になった。1つの Apple アカウントの申し込みは1つのお店だけ（別のお店で使うとそちらに移る）。STAYGOLD は promotional のまま
+  - 11/30：**1.1.0（ビルド50）を審査に出した**（提出物：iOS アプリ 1.1.0・月額・年額・グループ「有料プラン」の4項目。サブスクリプションの審査用スクリーンショットも入れた）。審査に通ったら自動で公開。公開の連絡が来たら、上の「公開されたらすぐやること」をする

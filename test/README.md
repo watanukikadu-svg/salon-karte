@@ -14,6 +14,7 @@ python3 test/walk_in.py       # 1つだけ
 | ファイル | 確かめること |
 |---|---|
 | run.py | ログイン・施術記録・店販と在庫・写真・予約・売上・スタッフ追加・顧客追加（全体の流れ） |
+| plan.py | 有料プラン（6か月すぎ・スタッフ追加の案内、Web と iPhone アプリの申し込み・復元、課金済み、スタッフ） |
 | trial.py | 「はじめる」で登録なしで使う・登録・6か月のお知らせと期限切れ |
 | create_salon.py | 運営者のお店づくり（入力4つ・お店コードの自動入力） |
 | owner_login.py | オーナーはスタッフID空欄でログインできる |
@@ -37,6 +38,9 @@ python3 test/walk_in.py       # 1つだけ
 | photo_limit.py / photo_limit_existing.py | 写真は9枚まで・お知らせの文 |
 | sort_menus.py / sort_products_staff.py / sort_single.py | 並び替え |
 | admin_layout.py | 管理タブの枠（明るい・暗い） |
+| no_double_tap_zoom.py | 2回すばやくたたいても画面が拡大されない（写真の拡大画面の「前」「次」など） |
+| color_calc.py | カラー剤の計算（下のタブ「計算」：総量と比率から g・何種類か混ぜる・施術記録の「使った薬剤」に入れる） |
 | swipe_back.py | 左端からのスワイプ・ブラウザの戻る |
 | legal_links.py | 利用規約・プライバシーポリシーへのリンク |
 | screenshots.py | 見本データを入れて主な画面の写真をとる（確かめるだけ） |
+- `sort_next_booking.py`：顧客一覧の「来店予定順」（予約がある人だけ・近い順）
