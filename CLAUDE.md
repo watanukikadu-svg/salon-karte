@@ -92,7 +92,7 @@
   - 払ったかどうか：`salons.plan_until`（期限）・`plan_store`・`plan_checked_at`（migrations/salons_plan.sql。アプリからは書きかえられない）。Edge Function の `sync_plan`（RevenueCat の V1 API に聞いて書く）と webhook（body に event）で更新
   - 画面：使いはじめて6か月（salons.created_at から）すぎて未払い → 「有料プラン」の画面だけ（ログアウト・消去はできる）。スタッフ追加も未払いなら有料プランの案内。管理タブのアカウント欄に「プラン」と「有料プラン」ボタン。申し込みはオーナーだけ
   - index.html の `PAY`（iosKey＝RevenueCat の Apple 用公開キー appl_…、webLink＝Web Purchase Link）が空の間は「準備中」と出る
-  - Supabase の Secrets（ユーザーがダッシュボードで入れる）：RC_SECRET_KEY（V1 の秘密の鍵）、RC_WEBHOOK_AUTH（webhook の Authorization の値）。PLAN_ENFORCE=1 でサーバーもスタッフ追加を止める（1.1.0 を出すときにオン）
+  - Supabase の Secrets（ユーザーがダッシュボードで入れる）：RC_SECRET_KEY（V1 の秘密の鍵）、RC_WEBHOOK_AUTH（webhook の Authorization の値）。PLAN_ENFORCE=1 でサーバーもスタッフ追加を止める（12/4 にオン）
   - サーバーの処理（sync_plan・webhook）と salons の欄は本番に入れ済み（今のアプリには影響なし）
   - 済んだ設定（11/24）：RevenueCat のアカウント・アプリ「美容室カルテ (App Store)」（アプリ内課金キー・App Store Connect API キー・Apple のサーバー通知 URL）、商品 salonkarte_pro_monthly（¥600）・salonkarte_pro_yearly（¥6,000）（グループ「有料プラン」）、権利 pro、Offering default（$rc_monthly・$rc_annual）、PAY.iosKey、Supabase の RC_SECRET_KEY・RC_WEBHOOK_AUTH、RevenueCat の webhook（テストで 200 を確認）
   - RevenueCat が自動で作った見本（Test Store の商品・権利「美容室カルテ_pro」）は使わない。消さずに置いてある
@@ -115,5 +115,5 @@
   - 11/30：**ビルド50の TestFlight で支払いを確認（合格）**。testestes で申し込むと、同じ Apple アカウントの前の申し込み（11/28 に STAYGOLD で試したもの）が testestes に移って有料プラン（app_store）になった。1つの Apple アカウントの申し込みは1つのお店だけ（別のお店で使うとそちらに移る）。STAYGOLD は promotional のまま
   - 11/30：**1.1.0（ビルド50）を審査に出した**（提出物：iOS アプリ 1.1.0・月額・年額・グループ「有料プラン」の4項目。サブスクリプションの審査用スクリーンショットも入れた）。
   - **12/1：1.1.0 が審査に通り、App Store で公開された**。同じ日に、ブランチを main に入れて本番の Web 版も 1.1.0 にし、main の beta/ を消した（deploy_beta.sh はもう使わない）
-  - **まだ：Supabase の Secrets に PLAN_ENFORCE=1**（ユーザーがダッシュボードの Edge Functions → Secrets で入れる。スマホの Claude アプリでは MCP の入力画面が出せず「拒否」しかできなかった）。入るまでは、画面では止めるがサーバーではスタッフ追加を止めない
+  - **12/4：Supabase の Secrets に PLAN_ENFORCE=1 を入れた（済み）**。ユーザーがダッシュボードで入れ、一覧の名前と DIGEST（「1」の SHA256）で確かめた。これで未払いのお店はサーバーでもスタッフ追加が止まる（402）。このコンテナからは supabase.co に直接つながらず、動きそのものは試していない
 
