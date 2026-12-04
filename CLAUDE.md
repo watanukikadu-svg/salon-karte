@@ -48,6 +48,7 @@
   - 価格・年齢制限・App のプライバシー・審査の連絡先は、ユーザーが App Store Connect で手で入れる
   - 配信は**中国本土と EU の27か国を外している**（中国は特別な手続きが必要。EU はデジタルサービス法でトレーダーとして住所・電話番号の公開が必要になるため、11/29 にユーザーと相談して EU では配信しないことにした）。審査に出すとき「きまりの手続きが済んでいない」と止められたら、配信する国を確かめる
 - サポートのページ：`support.html`
+- **App Store の検索順位**（12/4 追加）：GitHub Actions の「App Store の検索順位」（`.github/workflows/ranks.yml`・`scripts/ranks.py`）が毎朝6時半（日本時間）に iTunes Search API（日本・上から200件）で言葉ごとの順位を調べ、`ranks` ブランチの README.md（表：今日・前日比・7日前・最高・この30日）と ranks.json に記録する。言葉は keywords.txt＋ranks.py の EXTRA。見かた：https://github.com/watanukikadu-svg/salon-karte/blob/ranks/README.md 。ユーザーは「人に見せない場所」を選んだ（サイトからはつながない。ただしリポジトリは公開なので、探せば見られる）。このコンテナからは itunes.apple.com につながらない
 - Android 版は作る仕組みはあるが出さない（Google Play の「テスター12人・14日」の決まりがあるため）。ANDROID_KEYSTORE_PASSWORD も今は登録していない。
 - アイコン：紺の背景に金色のはさみ（ユーザーが ChatGPT で作った絵）。`icons/icon-1024.png` が元。
 

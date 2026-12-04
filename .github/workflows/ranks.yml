@@ -1,0 +1,40 @@
+# App Store の検索順位を毎朝調べて、ranks ブランチの README.md（表）に記録する。
+# 見かた：GitHub の ranks ブランチ（https://github.com/watanukikadu-svg/salon-karte/tree/ranks）
+# 手で動かす：GitHub の「Actions」→「App Store の検索順位」→「Run workflow」
+name: App Store の検索順位
+
+on:
+  schedule:
+    - cron: "30 21 * * *"  # 毎朝6時半（日本時間）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ranks
+  cancel-in-progress: false
+
+jobs:
+  ranks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: これまでの記録を読む
+        run: |
+          mkdir -p "$RUNNER_TEMP/ranks"
+          if git fetch -q --depth 1 origin ranks; then
+            git show FETCH_HEAD:ranks.json > "$RUNNER_TEMP/ranks/ranks.json" || true
+          fi
+
+      - name: 順位を調べる
+        run: python3 scripts/ranks.py "$RUNNER_TEMP/ranks"
+
+      - name: ranks ブランチに保存する
+        run: |
+          cd "$RUNNER_TEMP/ranks"
+          git init -q && git checkout -q -b ranks
+          git add -A && git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "ranks $(date -u +%F)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ranks
