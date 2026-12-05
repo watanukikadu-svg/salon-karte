@@ -51,7 +51,8 @@ CAPTIONS = [
   ('3-booking', '今日の予約を、すっきり確認', 'カレンダーとカードで、予約がひと目で'),
   ('4-timeline', 'スタッフの予定もタイムラインで', '重なる予約も、ひと目でわかる'),
   ('5-record', '施術の記録は、その場でかんたん', 'メニュー・店販・薬剤・写真をまとめて記録'),
-  ('6-sales', '売上も、自動で集計', 'スタッフ別・メニュー別・月ごとの推移'),
+  ('6-calc', 'カラー剤の量も、すぐ計算', '総量と比率から、剤ごとの g がわかる'),
+  ('7-sales', '売上も、自動で集計', 'スタッフ別・メニュー別・月ごとの推移'),
 ]
 
 FRAME = """<!doctype html><html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
@@ -67,6 +68,8 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=3, locale='ja-JP', timezone_id='Asia/Tokyo')
     pg.route('**/supabase-js@*/**', lambda r: r.fulfill(body=MOCK + SEED, content_type='application/javascript'))
     pg.route('**/fonts.googleapis.com/**', font_route); pg.route('**/fonts.gstatic.com/**', font_route)
+    # カラー剤の計算の見本（この端末に覚えている入力として入れておく）
+    pg.add_init_script("localStorage.setItem('calc', JSON.stringify({v:2,memo:'根元',total:'120',a:'1',b:'1.5',ox:'6',mix:[{name:'8N',r:'2'},{name:'8アッシュ',r:'1'}]}))")
     pg.goto('file://' + os.path.join(ROOT, 'index.html')); pg.wait_for_timeout(1500)
     shots = {}
     def snap(key): pg.wait_for_timeout(400); shots[key] = pg.screenshot()
@@ -78,7 +81,8 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelector('.tlw').scrollLeft=0;document.querySelector('.bhead').scrollIntoView();scrollBy(0,-20)"); snap('4-timeline')
     pg.click('[data-bview=list]'); pg.evaluate("scrollTo(0,0)")
     pg.click('nav.tabs button[data-tab=cust]'); pg.click('[data-open=c4]'); pg.click('#addV'); pg.wait_for_timeout(400); snap('5-record'); pg.click('#cancel')
-    pg.click('nav.tabs button[data-tab=sales]'); pg.wait_for_timeout(300); snap('6-sales')
+    pg.click('nav.tabs button[data-tab=calc]'); pg.wait_for_timeout(300); pg.evaluate('scrollTo(0,0)'); snap('6-calc')
+    pg.click('nav.tabs button[data-tab=sales]'); pg.wait_for_timeout(300); snap('7-sales')
     pg.close()
     # 2) 説明をつけて 1320×2868 にする
     fp = b.new_page(viewport={'width': 440, 'height': 956}, device_scale_factor=3)
