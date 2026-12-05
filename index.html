@@ -216,6 +216,12 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .tlb small{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis}
 .tlb.c0{background:#fff08a}.tlb.c1{background:#cfe3f7}.tlb.c2{background:#efb1e3}.tlb.c3{background:#bfe8b0}.tlb.c4{background:#ffd3a8}.tlb.c5{background:#d9cff5}
 .tlb.done{opacity:.45}.tlb.on{outline:3px solid var(--acc);outline-offset:1px;z-index:2}
+.tl,.tlb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tlb.edit{opacity:1;outline:3px dashed var(--sel);outline-offset:1px;z-index:2;touch-action:none;box-shadow:0 4px 14px rgba(0,0,0,.35);padding-right:18px}
+.tlgrip{position:absolute;right:0;top:0;bottom:0;width:16px;background:rgba(0,0,0,.18);border-radius:0 8px 8px 0}
+.tlgrip::after{content:'';position:absolute;left:6px;top:10px;bottom:10px;border-left:2px solid #122326;border-right:2px solid #122326;width:0;padding:0 1px}
+.tlbar{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;background:var(--card)}
+.tlbar .hint{margin:8px 0}
 .swb{position:fixed;left:0;top:50%;z-index:50;width:40px;height:40px;margin-top:-20px;border-radius:50%;background:var(--deep);color:#fff;display:grid;place-items:center;font-size:24px;line-height:1;opacity:0;transform:translateX(-40px);pointer-events:none;transition:opacity .15s,background .15s}
 .swb.on{opacity:.85;transition:opacity .15s}.swb.go{background:var(--acc);opacity:1}
 .lcard a,.hint a{color:var(--acc)}
@@ -321,6 +327,8 @@ const S = { salon: null, me: null, staff: [], menus: [], products: [], customers
 const urlCache = {};
 let menuSorting = false, prodSorting = false, staffSorting = false;
 let bview = lsGet('bview') === 'tl' ? 'tl' : 'list', tlSel = null;
+// タイムラインの長押しで時間を調整中の予約（保存するまでの下書き）：{ id, st（始まり・分）, dur（分） }
+let tlEdit = null;
 let tab = 'cust', day = T, calM = T.slice(0, 7), detail = null, month = T.slice(0, 7), undoFn = null, tt = null, lastLoad = 0, busy = false;
 let smode = 'month', syear = today.getFullYear(), sfrom = ymd(addDays(today, -29)), sto = T;
 
@@ -537,7 +545,7 @@ function bookView() {
   const items = list.map(item).join('');
   const sel = bview === 'tl' && list.find(b => b.id === tlSel);
   const body = !list.length ? '<div class="empty">この日の予約はまだありません</div>'
-    : bview === 'tl' ? timeline(list) + (sel ? `<ul class="book">${item(sel)}</ul>` : '<p class="hint">予約をタップすると、変更・カルテ・取消ができます</p>')
+    : bview === 'tl' ? timeline(list) + (tlEdit && list.some(b => b.id === tlEdit.id) ? tlBar() : sel ? `<ul class="book">${item(sel)}</ul>` : '<p class="hint">予約をタップすると、変更・カルテ・取消ができます。長押しすると時間を調整できます</p>')
     : `<ul class="book" style="margin-top:0">${items}</ul>`;
   return `<div class="cal"><div class="calh"><button data-cal="-1" aria-label="前の月">‹</button><b>${cy}年${cm}月</b><button data-cal="1" aria-label="次の月">›</button></div>
   <div class="calg">${g}</div>${day !== T || calM !== T.slice(0, 7) ? '<button class="btn sm today" data-day="' + T + '">今日に戻る</button>' : ''}</div>
@@ -550,10 +558,17 @@ function bookView() {
 /* タイムライン：横が時間（30分ごと）、縦がスタッフ。重なる予約は同じスタッフの中で段を分ける */
 const toMin = t => +hm(t).slice(0, 2) * 60 + +hm(t).slice(3, 5);
 const TL_COLORS = 6;
+const TL_SLOT = 30, TL_W = 58, TL_STEP = 15; // 30分で58px。長押しの調整は15分きざみ
+// 予約の始まり・長さ（調整中なら下書きの値）
+const tlTimes = b => tlEdit && tlEdit.id === b.id ? { st: tlEdit.st, en: tlEdit.st + tlEdit.dur } : { st: toMin(b.start_time), en: toMin(b.start_time) + (+b.duration_min || 60) };
+const fmtMin = m => `${Math.floor(m / 60)}:${pad(m % 60)}`;
+const durStr = m => (Math.floor(m / 60) ? Math.floor(m / 60) + '時間' : '') + (m % 60 ? m % 60 + '分' : '');
+let tlRange = [0, 0];
 function timeline(list) {
-  const SLOT = 30, W = 58, NAME = 76, LANE = 46;
+  const SLOT = TL_SLOT, W = TL_W, NAME = 76, LANE = 46;
   let s0 = 9 * 60, e0 = 19 * 60;
-  list.forEach(b => { const st = toMin(b.start_time), en = st + (+b.duration_min || 60); s0 = Math.min(s0, Math.floor(st / 60) * 60); e0 = Math.max(e0, Math.ceil(en / 60) * 60) });
+  list.forEach(b => { const { st, en } = tlTimes(b); s0 = Math.min(s0, Math.floor(st / 60) * 60); e0 = Math.max(e0, Math.ceil(en / 60) * 60) });
+  tlRange = [s0, e0];
   const x = m => (m - s0) / SLOT * W, width = x(e0);
   const ids = [...stylists().map(s => s.id), ...new Set(list.map(b => b.stylist_id || '').filter(id => id && !stylists().some(s => s.id === id)))];
   if (list.some(b => !b.stylist_id)) ids.push('');
@@ -563,9 +578,9 @@ function timeline(list) {
   const rows = ids.map(id => {
     const bs = list.filter(b => (b.stylist_id || '') === id).sort((a, b) => a.start_time.localeCompare(b.start_time)), ends = [];
     const blocks = bs.map(b => {
-      const st = toMin(b.start_time), en = st + (+b.duration_min || 60); let ln = ends.findIndex(e => e <= st); if (ln < 0) ln = ends.length; ends[ln] = en;
-      const c = cust(b.customer_id), col = [...b.customer_id].reduce((h, ch) => h + ch.charCodeAt(0), 0) % TL_COLORS;
-      return `<button class="tlb c${col} ${b.status === 'done' ? 'done' : ''} ${b.id === tlSel ? 'on' : ''}" data-tlsel="${b.id}" style="left:${x(st) + 1}px;width:${Math.max(x(en) - x(st) - 2, 24)}px;top:${ln * LANE + 4}px" aria-label="${esc(c.name)}様 ${hm(b.start_time)}から ${esc((b.menu_names || []).join('・'))}">${esc(c.name)}様 <small>${esc((b.menu_names || []).join('・'))}</small></button>`;
+      const { st, en } = tlTimes(b); let ln = ends.findIndex(e => e <= st); if (ln < 0) ln = ends.length; ends[ln] = en;
+      const c = cust(b.customer_id), col = [...b.customer_id].reduce((h, ch) => h + ch.charCodeAt(0), 0) % TL_COLORS, ed = tlEdit && tlEdit.id === b.id;
+      return `<button class="tlb c${col} ${b.status === 'done' ? 'done' : ''} ${b.id === tlSel ? 'on' : ''} ${ed ? 'edit' : ''}" data-tlsel="${b.id}" style="left:${x(st) + 1}px;width:${Math.max(x(en) - x(st) - 2, 24)}px;top:${ln * LANE + 4}px" aria-label="${esc(c.name)}様 ${fmtMin(st)}から ${esc((b.menu_names || []).join('・'))}">${esc(c.name)}様 <small>${ed ? `<span class="tlbt num">${fmtMin(st)}〜${fmtMin(en)}</span>` : esc((b.menu_names || []).join('・'))}</small>${ed ? '<span class="tlgrip" aria-hidden="true"></span>' : ''}</button>`;
     }).join('');
     const h = Math.max(1, ends.length) * LANE + 8;
     return `<div class="tlr" style="height:${h}px"><div class="tln">${esc(id ? staffName(id) : '担当なし')}</div><div class="tlt" style="width:${width}px">${grid}${blocks}${now}</div></div>`;
@@ -573,6 +588,13 @@ function timeline(list) {
   return `<div class="tlw"><div class="tl" style="width:${NAME + width}px"><div class="tlh"><div class="tln"></div><div class="tlt" style="width:${width}px">${head}</div></div>${rows}</div></div>`;
 }
 
+// 長押しで時間を調整中に、タイムラインの下に出す（保存・やめる）
+function tlBar() {
+  const b = S.bookings.find(x => x.id === tlEdit.id), c = cust(b.customer_id);
+  return `<div class="tlbar"><div><b>${esc(c.name)} 様</b>の時間を調整中<br><span class="num" id="tlbarT">${fmtMin(tlEdit.st)}〜${fmtMin(tlEdit.st + tlEdit.dur)}（${durStr(tlEdit.dur)}）</span></div>
+  <p class="hint">予約を左右に動かすと<b>始まる時間</b>、右はしのつまみを動かすと<b>終わる時間</b>が変わります（15分きざみ）</p>
+  <div class="row"><button class="btn sm" id="tlNo">やめる</button><button class="btn sm pri" id="tlOk" style="margin-left:auto">保存</button></div></div>`;
+}
 const ROWS = [['あ','あいうえおぁぃぅぇぉ'],['か','かきくけこがぎぐげご'],['さ','さしすせそざじずぜぞ'],['た','たちつてとだぢづでどっ'],['な','なにぬねの'],['は','はひふへほばびぶべぼぱぴぷぺぽ'],['ま','まみむめも'],['や','やゆよゃゅょ'],['ら','らりるれろ'],['わ','わをんゎ']];
 const rowOf = k => { let ch = (k || '').trim()[0] || ''; const c = ch.charCodeAt(0); if (c >= 0x30a1 && c <= 0x30f6) ch = String.fromCharCode(c - 0x60); return (ROWS.find(r => r[1].includes(ch)) || ['他'])[0] };
 const SORTS = [['kana', 'ふりがな順'], ['last', '最終来店日'], ['next', '来店予定順'], ['bday', '誕生日が近い順']];
@@ -868,6 +890,7 @@ function bookForm(cid, b) {
   <div class="two"><div><label for="b2">日付</label><input id="b2" name="date" type="date" value="${b.booked_on || day}" required></div><div><label for="b3">時間</label><input id="b3" name="time" type="time" value="${hm(b.start_time) || '10:00'}" step="300" required></div></div>
   <label>メニュー</label><div id="bmrows">${(bookingMenuVals(b).length ? bookingMenuVals(b) : [undefined]).map(bmrow).join('')}</div>
   <button class="btn sm" type="button" id="addBm" style="margin-top:8px">＋ メニューを追加</button><p class="hint" id="bmsum"></p>
+  <label for="b4">かかる時間</label><select id="b4" name="dur"></select><p class="hint" id="b4h"></p>
   ${S.products.length ? `<label>店販（買う予定の商品）</label><div id="bprows">${(b.items || []).map(x => prow(x.product_id, x.qty)).join('')}</div>
   <button class="btn sm" type="button" id="addBp" style="margin-top:8px">＋ 店販を追加</button><p class="hint" id="bpsum"></p>` : ''}
   <div class="two"><div><label for="stylist">担当スタイリスト</label>${stylistSel('stylist', b.stylist_id || (S.me.is_stylist ? S.me.id : ''))}</div><div><label>&nbsp;</label><label class="chk"><input type="checkbox" name="nominated" value="1" ${b.nominated ? 'checked' : ''}> 指名あり</label></div></div>`, async fd => {
@@ -875,7 +898,7 @@ function bookForm(cid, b) {
     const ms = fd.getAll('menu').filter(Boolean).map(menuOf);
     const its = {}; document.querySelectorAll('#bprows .prw').forEach(rw => { const id = rw.querySelector('select').value, n = +rw.querySelector('input').value || 0; if (id && n > 0) its[id] = (its[id] || 0) + n });
     const items = Object.entries(its).map(([pid, n]) => { const p = S.products.find(x => x.id === pid); return { product_id: pid, name: p.name, price: +p.price, qty: n } });
-    const o = { items, customer_id: fd.get('cid'), booked_on: fd.get('date'), start_time: fd.get('time'), menu_names: ms.map(m => m.name), menu_ids: ms.map(m => S.menus.some(x => x.id === m.id) ? m.id : ''), price: ms.reduce((t, m) => t + (+m.price || 0), 0), duration_min: ms.reduce((t, m) => t + (+m.duration_min || 0), 0) || 60, stylist_id: fd.get('stylist') || null, nominated: !!fd.get('nominated') };
+    const o = { items, customer_id: fd.get('cid'), booked_on: fd.get('date'), start_time: fd.get('time'), menu_names: ms.map(m => m.name), menu_ids: ms.map(m => S.menus.some(x => x.id === m.id) ? m.id : ''), price: ms.reduce((t, m) => t + (+m.price || 0), 0), duration_min: +fd.get('dur') || ms.reduce((t, m) => t + (+m.duration_min || 0), 0) || 60, stylist_id: fd.get('stylist') || null, nominated: !!fd.get('nominated') };
     if (S.bookings.some(x => x.id !== b.id && x.booked_on === o.booked_on && hm(x.start_time) === o.start_time && (!o.stylist_id || x.stylist_id === o.stylist_id))) toast('同じ時間に予約があります（保存はしました）');
     if (b.id) { const row = await q(sb.from('bookings').update(o).eq('id', b.id).select().single()); Object.assign(b, row) }
     else { const row = await q(sb.from('bookings').insert({ salon_id: S.salon.id, created_by: S.me.id, ...o }).select().single()); S.bookings.push(row) }
@@ -887,7 +910,19 @@ function bookForm(cid, b) {
   const fix = () => { const xs = box.querySelectorAll('.mx'); xs.forEach(x => x.hidden = xs.length < 2);
     box.querySelectorAll('.msel').forEach(w => { w.querySelector('.mp').textContent = yen(menuOf(w.querySelector('select').value).price) });
     const ms = [...box.querySelectorAll('select')].map(x => menuOf(x.value)); const min = ms.reduce((t, m) => t + (+m.duration_min || 0), 0);
-    $('#bmsum').textContent = ms.length > 1 ? `合計 ${yen(ms.reduce((t, m) => t + (+m.price || 0), 0))}・${Math.floor(min / 60) ? Math.floor(min / 60) + '時間' : ''}${min % 60 ? min % 60 + '分' : ''}` : '' };
+    $('#bmsum').textContent = ms.length > 1 ? `合計 ${yen(ms.reduce((t, m) => t + (+m.price || 0), 0))}・${Math.floor(min / 60) ? Math.floor(min / 60) + '時間' : ''}${min % 60 ? min % 60 + '分' : ''}` : '';
+    durFix(ms, min) };
+  // かかる時間：変更のときは今の時間のまま。新しい予約は、同じお客様の前の予約が同じメニューなら、その時間（人によって時間がちがうため）。なければメニューの合計
+  let durTouched = !!b.id;
+  const durSel = $('#b4'), durSet = v => { v = +v || 60; const opts = []; for (let m = 15; m <= 8 * 60; m += 15) opts.push(m); if (!opts.includes(v)) opts.push(v); opts.sort((a, c) => a - c);
+    durSel.innerHTML = opts.map(m => `<option value="${m}" ${m === v ? 'selected' : ''}>${durStr(m)}</option>`).join('') };
+  const durFix = (ms, min) => {
+    if (durTouched) { if (!durSel.options.length) durSet(b.duration_min || min); $('#b4h').textContent = ''; return }
+    const prev = lastSameBooking($('#b1').value, ms.map(m => m.name), b.id);
+    durSet(prev ? prev.duration_min : min || 60);
+    $('#b4h').textContent = prev && +prev.duration_min !== min ? `前回（${jdate(prev.booked_on)}）と同じ時間にしています` : '' };
+  durSel.addEventListener('change', () => { durTouched = true; $('#b4h').textContent = '' });
+  $('#b1pick').addEventListener('click', () => setTimeout(fix));
   box.addEventListener('change', fix);
   box.addEventListener('click', e => { if (e.target.classList.contains('mx')) { e.target.parentElement.remove(); fix() } });
   $('#addBm').addEventListener('click', () => { box.insertAdjacentHTML('beforeend', bmrow()); fix(); const ss = box.querySelectorAll('select'); ss[ss.length - 1].focus() });
@@ -902,6 +937,10 @@ function bookForm(cid, b) {
     psum();
   }
 }
+// このお客様の、同じメニュー（順番は問わない）のいちばん新しい予約
+const menuKey = ns => (ns || []).filter(Boolean).slice().sort().join('\n');
+const lastSameBooking = (cid, names, except) => { const k = menuKey(names); if (!cid || !k) return null;
+  return S.bookings.filter(x => x.customer_id === cid && x.id !== except && menuKey(x.menu_names) === k && +x.duration_min > 0).sort((a, c) => (c.booked_on + c.start_time).localeCompare(a.booked_on + a.start_time))[0] || null };
 const bmrow = n => `<div class="mrow"><div class="msel"><select name="menu" aria-label="メニュー">${menuOpts(n)}</select><span class="mp num"></span></div><button type="button" class="mx" aria-label="このメニューを外す">×</button></div>`;
 
 /* お客様を探して選ぶ（名前・ふりがな・電話の一部で絞り込み。空のときは最近来店した順） */
@@ -1131,6 +1170,53 @@ $('#lb').addEventListener('click', async e => {
   else if (a === 'close' || e.target.id === 'lb') $('#lb').classList.remove('open');
 });
 
+/* ===== タイムラインの長押しで時間を調整する =====
+   長押し（0.45秒）すると「調整中」になり、そのまま指を左右に動かすと始まる時間が動く。
+   調整中は、予約をさわって動かすと始まる時間、右はしのつまみを動かすと終わる時間（長さ）が変わる。15分きざみ。
+   「保存」で保存、「やめる」で元に戻す */
+let tlNoClick = false, tlPress = null, tlDrag = null;
+const tlRender = () => { const sx = $('.tlw')?.scrollLeft; render(); if ($('.tlw')) $('.tlw').scrollLeft = sx };
+function tlStartDrag(el, e, mode) {
+  tlDrag = { el, mode, x0: e.clientX, st0: tlEdit.st, dur0: tlEdit.dur, pid: e.pointerId };
+  try { el.setPointerCapture(e.pointerId) } catch (_) {}
+}
+function tlBegin(id, el, e) {
+  const b = S.bookings.find(x => x.id === id); if (!b) return;
+  tlEdit = { id, st: toMin(b.start_time), dur: +b.duration_min || 60 }; tlSel = id; tlNoClick = true;
+  navigator.vibrate?.(15);
+  // 描き直さずに、その場で「調整中」の見た目にする（指の下の部品が入れ替わると、iPhone ではそのあとの指の動きが届かなくなるため）
+  document.querySelectorAll('.tlb.on').forEach(x => x.classList.remove('on'));
+  el.classList.add('on', 'edit');
+  const sm = el.querySelector('small'); if (sm) sm.innerHTML = `<span class="tlbt num">${fmtMin(tlEdit.st)}〜${fmtMin(tlEdit.st + tlEdit.dur)}</span>`;
+  el.insertAdjacentHTML('beforeend', '<span class="tlgrip" aria-hidden="true"></span>');
+  const nx = $('.tlw')?.nextElementSibling; if (nx) nx.outerHTML = tlBar();
+  tlStartDrag(el, e, 'move');
+}
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest?.('.tlb'); if (!el || tab !== 'book') return;
+  const id = el.dataset.tlsel;
+  if (tlEdit && tlEdit.id === id) { e.preventDefault(); tlStartDrag(el, e, e.target.closest('.tlgrip') ? 'size' : 'move'); return }
+  if (tlEdit) return;
+  tlPress = { id, el, x: e.clientX, y: e.clientY, timer: setTimeout(() => { const p = tlPress; tlPress = null; if (p) tlBegin(p.id, p.el, e) }, 450) };
+});
+document.addEventListener('pointermove', e => {
+  if (tlPress && Math.hypot(e.clientX - tlPress.x, e.clientY - tlPress.y) > 8) { clearTimeout(tlPress.timer); tlPress = null }
+  if (!tlDrag || !tlEdit) return;
+  const steps = Math.round((e.clientX - tlDrag.x0) / (TL_W * TL_STEP / TL_SLOT)), [s0, e0] = tlRange;
+  if (tlDrag.mode === 'move') tlEdit.st = Math.min(Math.max(tlDrag.st0 + steps * TL_STEP, Math.min(s0, tlDrag.st0)), Math.max(e0, tlDrag.st0 + tlDrag.dur0) - tlEdit.dur);
+  else tlEdit.dur = Math.max(TL_STEP, Math.min(tlDrag.dur0 + steps * TL_STEP, 24 * 60 - tlEdit.st));
+  // 描き直さずに、その予約の位置と時間の文字だけ変える（指で動かしている最中なので）
+  const x = m => (m - s0) / TL_SLOT * TL_W, en = tlEdit.st + tlEdit.dur, el = tlDrag.el;
+  el.style.left = x(tlEdit.st) + 1 + 'px'; el.style.width = Math.max(x(en) - x(tlEdit.st) - 2, 24) + 'px';
+  const tt = el.querySelector('.tlbt'); if (tt) tt.textContent = fmtMin(tlEdit.st) + '〜' + fmtMin(en);
+  const bt = $('#tlbarT'); if (bt) bt.textContent = `${fmtMin(tlEdit.st)}〜${fmtMin(en)}（${durStr(tlEdit.dur)}）`;
+});
+const tlEnd = () => { if (tlPress) { clearTimeout(tlPress.timer); tlPress = null } if (tlDrag) { tlDrag = null; tlRender() } setTimeout(() => { tlNoClick = false }, 350) };
+document.addEventListener('pointerup', tlEnd); document.addEventListener('pointercancel', tlEnd);
+// 調整中は、指で動かしても画面が横にずれないようにする
+document.addEventListener('touchmove', e => { if (tlDrag) e.preventDefault() }, { passive: false });
+document.addEventListener('contextmenu', e => { if (e.target.closest?.('.tlb')) e.preventDefault() });
+
 /* ===== 操作 ===== */
 document.querySelector('nav.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; detail = null; render(); scrollTo(0, 0) });
 $('#view').addEventListener('change', e => { if (e.target.id === 'sf' && e.target.value) { sfrom = e.target.value; render() } else if (e.target.id === 'st' && e.target.value) { sto = e.target.value; render() } });
@@ -1141,11 +1227,16 @@ $('#view').addEventListener('click', async e => {
   try {
     if (d.row !== undefined) { window._row = d.row; document.querySelectorAll('[data-row]').forEach(b => b.setAttribute('aria-pressed', b.dataset.row === d.row)); $('#clist').innerHTML = custList() }
     else if (d.sort) { window._sort = d.sort; $('#kana').hidden = d.sort !== 'kana'; document.querySelectorAll('[data-sort]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sort === d.sort)); $('#clist').innerHTML = custList() }
-    else if (d.day) { day = d.day; calM = day.slice(0, 7); render() }
+    else if (d.day) { day = d.day; calM = day.slice(0, 7); tlEdit = null; render() }
     else if (d.cal) { const [y, m] = calM.split('-').map(Number), n = new Date(y, m - 1 + (+d.cal), 1); calM = n.getFullYear() + '-' + pad(n.getMonth() + 1); render() }
     else if (d.smode) { smode = d.smode; render() }
-    else if (d.bview) { bview = d.bview; lsSet('bview', bview); render() }
-    else if (d.tlsel) { tlSel = tlSel === d.tlsel ? null : d.tlsel; const sx = $('.tlw')?.scrollLeft; render(); if ($('.tlw')) $('.tlw').scrollLeft = sx }
+    else if (d.bview) { bview = d.bview; lsSet('bview', bview); tlEdit = null; render() }
+    else if (d.tlsel) { if (tlNoClick || tlEdit) return; tlSel = tlSel === d.tlsel ? null : d.tlsel; tlRender() }
+    else if (t.id === 'tlNo') { tlEdit = null; tlRender() }
+    else if (t.id === 'tlOk') {
+      const b = S.bookings.find(x => x.id === tlEdit.id), o = { start_time: pad(Math.floor(tlEdit.st / 60)) + ':' + pad(tlEdit.st % 60), duration_min: tlEdit.dur };
+      if (b && (hm(b.start_time) !== o.start_time || +b.duration_min !== o.duration_min)) { Object.assign(b, await q(sb.from('bookings').update(o).eq('id', b.id).select().single())); toast('予約の時間を変更しました') }
+      tlEdit = null; tlSel = b?.id || tlSel; tlRender() }
     else if (d.yr) { syear += +d.yr; render() }
     else if (d.pre) { sfrom = d.pre === 'fy' ? today.getFullYear() + '-01-01' : ymd(addDays(today, 1 - (+d.pre))); sto = T; render() }
     else if (d.mon) { const [y, m] = month.split('-').map(Number), n = new Date(y, m - 1 + (+d.mon), 1); month = n.getFullYear() + '-' + pad(n.getMonth() + 1); render() }
