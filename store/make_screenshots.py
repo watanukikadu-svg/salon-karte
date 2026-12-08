@@ -56,10 +56,18 @@ CAPTIONS = [
   ('7-sales', '売上も', '自動で集計'),
 ]
 
+# 背景の色（SHOT_THEME で選ぶ）：背景・1行目の字・2行目の字
+THEMES = {
+  'navy': ('linear-gradient(170deg,#0b2347 0%,#011636 60%)', '#fff', '#e9c46a'),
+  'blue': ('linear-gradient(170deg,#3d6fb6 0%,#1f4f93 70%)', '#fff', '#ffd76a'),
+  'cream': ('linear-gradient(170deg,#fbf6ec 0%,#f1e6cf 100%)', '#0b2347', '#b07d1e'),
+  'sky': ('linear-gradient(170deg,#e8f1fb 0%,#cfe0f5 100%)', '#0b2347', '#c0841a'),
+}
+THEME = THEMES[os.environ.get('SHOT_THEME', 'navy')]
 FRAME = """<!doctype html><html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
-<style>html,body{margin:0;width:440px;height:956px;overflow:hidden}body{background:linear-gradient(170deg,#0b2347 0%,#011636 60%);font-family:'Zen Kaku Gothic New',sans-serif;color:#fff;position:relative}
+<style>html,body{margin:0;width:440px;height:956px;overflow:hidden}body{background:__BG__;font-family:'Zen Kaku Gothic New',sans-serif;color:__C1__;position:relative}
 .cap{position:absolute;top:0;left:0;right:0;height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 14px;text-align:center}
-.t,.s{font-size:46px;font-weight:700;letter-spacing:.02em;line-height:1.22;white-space:nowrap}.s{color:#e9c46a}
+.t,.s{font-size:46px;font-weight:700;letter-spacing:.02em;line-height:1.22;white-space:nowrap}.s{color:__C2__}
 .ph{position:absolute;left:30px;top:262px;width:380px;border-radius:40px 40px 0 0;overflow:hidden;box-shadow:0 18px 50px rgb(0 0 0/.45);border:6px solid #1d2b3f;border-bottom:0}.ph img{display:block;width:100%}</style></head>
 <body><div class="cap"><div class="t">__T__</div><div class="s">__S__</div></div><div class="ph"><img src="data:image/png;base64,__IMG__"></div></body></html>"""
 
@@ -89,7 +97,7 @@ with sync_playwright() as p:
     fp = b.new_page(viewport={'width': 440, 'height': 956}, device_scale_factor=3)
     fp.route('**/fonts.googleapis.com/**', font_route); fp.route('**/fonts.gstatic.com/**', font_route)
     for key, t, s in CAPTIONS:
-        html = FRAME.replace('__T__', t).replace('__S__', s).replace('__IMG__', base64.b64encode(shots[key]).decode())
+        html = FRAME.replace('__BG__', THEME[0]).replace('__C1__', THEME[1]).replace('__C2__', THEME[2]).replace('__T__', t).replace('__S__', s).replace('__IMG__', base64.b64encode(shots[key]).decode())
         fp.set_content(html); fp.wait_for_timeout(600)
         fp.screenshot(path=os.path.join(OUT, key + '.png'))
         print('作成:', key)
