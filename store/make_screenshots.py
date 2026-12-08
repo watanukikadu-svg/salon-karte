@@ -63,7 +63,7 @@ THEMES = {
   'cream': ('linear-gradient(170deg,#fbf6ec 0%,#f1e6cf 100%)', '#0b2347', '#b07d1e'),
   'sky': ('linear-gradient(170deg,#e8f1fb 0%,#cfe0f5 100%)', '#0b2347', '#c0841a'),
 }
-THEME = THEMES[os.environ.get('SHOT_THEME', 'navy')]
+THEME = THEMES[os.environ.get('SHOT_THEME', 'sky')]  # 12/8 ユーザーが水色を選んだ
 FRAME = """<!doctype html><html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
 <style>html,body{margin:0;width:440px;height:956px;overflow:hidden}body{background:__BG__;font-family:'Zen Kaku Gothic New',sans-serif;color:__C1__;position:relative}
 .cap{position:absolute;top:0;left:0;right:0;height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 14px;text-align:center}
