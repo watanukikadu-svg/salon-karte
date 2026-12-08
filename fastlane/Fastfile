@@ -102,6 +102,26 @@ platform :ios do
       key_content: ENV.fetch("ASC_KEY_P8"),
     )
     submit = ENV["SUBMIT"] == "true"
+    # CANCEL_REVIEW=true のときは、審査待ちの提出を先に取り下げる（画面写真などを変えて出し直すため。12/8 追加）
+    if ENV["CANCEL_REVIEW"] == "true"
+      connect_api!
+      app = Spaceship::ConnectAPI::App.find(APP_ID)
+      sub = app.get_in_progress_review_submission(platform: Spaceship::ConnectAPI::Platform::IOS)
+      if sub
+        sub.cancel_submission
+        UI.message("審査を取り下げました（#{sub.id}）")
+        # 取り下げが終わって、文や画面写真を変えられるようになるまで待つ（最大5分）
+        30.times do
+          v = app.get_edit_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)
+          st = v&.app_store_state
+          UI.message("今の状態：#{st}")
+          break unless %w[WAITING_FOR_REVIEW IN_REVIEW].include?(st)
+          sleep 10
+        end
+      else
+        UI.message("審査待ちの提出はありませんでした")
+      end
+    end
     # 審査の人へのメモとメールは毎回送る（1.0.0 の審査で、姓・名・電話番号は App Store Connect に入っている）
     # （姓・名・電話番号がないと Apple が受け付けない。そのときは App Store Connect で手で入れてもらう）
     # fastlane はレーンの中では fastlane フォルダを基準にするので、どちらからでも見つかるようにする
