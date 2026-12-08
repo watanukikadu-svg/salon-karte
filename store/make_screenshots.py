@@ -3,7 +3,7 @@
 # 見本のデータ（架空のお客様・予約・売上）を入れたアプリの本物の画面に、上に短い説明をつける。
 import os, glob, ssl, urllib.request, base64, json
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
-OUT = os.path.join(HERE, 'screenshots'); os.makedirs(OUT, exist_ok=True)
+OUT = os.environ.get('SHOT_OUT') or os.path.join(HERE, 'screenshots'); os.makedirs(OUT, exist_ok=True)
 MOCK = open(os.path.join(ROOT, 'test', 'mock-supabase.js')).read()
 _exe = glob.glob('/opt/pw-browsers/chromium*/chrome-linux*/chrome'); LAUNCH = dict(executable_path=_exe[0]) if _exe else {}
 from playwright.sync_api import sync_playwright
@@ -45,21 +45,22 @@ const T0=ymd(t);B('b1','c2',T0,'10:00','st1',['カット＋カラー']);B('b2','
 B('b6','c1',fut(33),'14:00','st1',['カット＋カラー']);B('b7','c7',fut(1),'11:00','st1',['カット']);B('b8','c8',fut(3),'15:00','st2',['カラー']);
 })();"""
 
+# 上の大きな文字（2行。検索結果の小さな画面でも読めるように、12/8 から大きくした）
 CAPTIONS = [
-  ('1-customers', 'お客様カルテを、スマホひとつで', 'ふりがな・電話で、すぐに見つかる'),
-  ('2-carte', 'お客様のことが、ひと目でわかる', 'アレルギー・誕生日・来店履歴・使った薬剤'),
-  ('3-booking', '今日の予約を、すっきり確認', 'カレンダーとカードで、予約がひと目で'),
-  ('4-timeline', 'スタッフの予定もタイムラインで', '重なる予約も、ひと目でわかる'),
-  ('5-record', '施術の記録は、その場でかんたん', 'メニュー・店販・薬剤・写真をまとめて記録'),
-  ('6-calc', 'カラー剤の量も、すぐ計算', '総量と比率から、剤ごとの g がわかる'),
-  ('7-sales', '売上も、自動で集計', 'スタッフ別・メニュー別・月ごとの推移'),
+  ('1-customers', 'お客様カルテを', 'スマホひとつで'),
+  ('2-carte', 'お客様のことが', 'ひと目でわかる'),
+  ('3-booking', '今日の予約を', 'すっきり確認'),
+  ('4-timeline', '長押しで', '施術時間を調整'),
+  ('5-record', '施術の記録は', 'その場でかんたん'),
+  ('6-calc', 'カラー剤の量も', 'すぐ計算'),
+  ('7-sales', '売上も', '自動で集計'),
 ]
 
 FRAME = """<!doctype html><html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
 <style>html,body{margin:0;width:440px;height:956px;overflow:hidden}body{background:linear-gradient(170deg,#0b2347 0%,#011636 60%);font-family:'Zen Kaku Gothic New',sans-serif;color:#fff;position:relative}
-.cap{position:absolute;top:0;left:0;right:0;height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:0 18px;text-align:center}
-.t{font-size:25px;font-weight:700;letter-spacing:.02em;line-height:1.3}.s{font-size:15px;color:#e9c46a;font-weight:500;line-height:1.4}
-.ph{position:absolute;left:38px;top:156px;width:364px;border-radius:38px;overflow:hidden;box-shadow:0 18px 50px rgb(0 0 0/.45);border:6px solid #1d2b3f}.ph img{display:block;width:100%}</style></head>
+.cap{position:absolute;top:0;left:0;right:0;height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 14px;text-align:center}
+.t,.s{font-size:46px;font-weight:700;letter-spacing:.02em;line-height:1.22;white-space:nowrap}.s{color:#e9c46a}
+.ph{position:absolute;left:30px;top:262px;width:380px;border-radius:40px 40px 0 0;overflow:hidden;box-shadow:0 18px 50px rgb(0 0 0/.45);border:6px solid #1d2b3f;border-bottom:0}.ph img{display:block;width:100%}</style></head>
 <body><div class="cap"><div class="t">__T__</div><div class="s">__S__</div></div><div class="ph"><img src="data:image/png;base64,__IMG__"></div></body></html>"""
 
 with sync_playwright() as p:
