@@ -47,8 +47,10 @@ jobs:
 
       - name: 画面写真を fastlane の置き場所にそろえる
         run: |
-          mkdir -p fastlane/screenshots/ja
+          # 英語（アメリカ）のページにも同じ画面写真を入れる（日本のストアで言葉を増やすためのページ。12/8 追加）
+          mkdir -p fastlane/screenshots/ja fastlane/screenshots/en-US
           cp store/screenshots/*.png fastlane/screenshots/ja/
+          cp store/screenshots/*.png fastlane/screenshots/en-US/
 
       - name: fastlane を入れる
         run: sudo gem install fastlane --no-document
