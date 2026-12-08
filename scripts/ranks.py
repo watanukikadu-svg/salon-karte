@@ -9,17 +9,18 @@ APP_ID = 6838323418  # 美容室カルテ
 LIMIT = 200
 HERE = os.path.dirname(os.path.abspath(__file__))
 # App Store のキーワードに、よく検索されそうな言葉を足す
-EXTRA = ['美容室カルテ', '美容室 カルテ', '顧客カルテ', '美容室 顧客管理', '美容室 予約',
+EXTRA = ['美容室カルテ', '美容室 カルテ', '美容室', 'カルテ', '顧客カルテ', '美容室 顧客管理', '美容室 予約',
          'サロン 予約', 'サロン 顧客管理', '美容師 アプリ', 'ヘアカラー 計算']
 
 
 def keywords():
     words = []
-    try:
-        with open(os.path.join(HERE, '..', 'fastlane', 'metadata', 'ja', 'keywords.txt'), encoding='utf-8') as f:
-            words = [w.strip() for w in f.read().split(',') if w.strip()]
-    except OSError:
-        pass
+    for lang in ('ja', 'en-US'):  # 英語（アメリカ）のページの言葉も、日本のストアで調べる
+        try:
+            with open(os.path.join(HERE, '..', 'fastlane', 'metadata', lang, 'keywords.txt'), encoding='utf-8') as f:
+                words += [w.strip() for w in f.read().split(',') if w.strip()]
+        except OSError:
+            pass
     out = []
     for w in EXTRA + words:
         if w not in out:
@@ -128,7 +129,7 @@ def main(folder):
         f'- Apple が公開している検索の仕組み（iTunes Search API）で調べた順位です。iPhone の App Store で実際に検索したときの順位とは、少し違うことがあります。',
         f'- 上から{LIMIT}番目までに入らないときは「圏外」です。順位のよい順に並べています。',
         '- 「この30日」は棒が高いほど上の順位（· は圏外か、記録なし）。',
-        '- 調べる言葉は App Store のキーワード（fastlane/metadata/ja/keywords.txt）と scripts/ranks.py の EXTRA です。',
+        '- 調べる言葉は App Store のキーワード（fastlane/metadata/ja と en-US の keywords.txt）と scripts/ranks.py の EXTRA です。',
     ]
     with open(os.path.join(folder, 'README.md'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(lines) + '\n')
