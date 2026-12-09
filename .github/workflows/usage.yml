@@ -1,0 +1,40 @@
+# 使っているお店の数を毎朝数えて、usage ブランチの README.md（表）に記録する。
+# 見かた：GitHub の usage ブランチ（https://github.com/watanukikadu-svg/salon-karte/blob/usage/README.md）
+# 手で動かす：GitHub の「Actions」→「使っているお店の数」→「Run workflow」
+name: 使っているお店の数
+
+on:
+  schedule:
+    - cron: "35 21 * * *"  # 毎朝6時35分（日本時間）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: usage
+  cancel-in-progress: false
+
+jobs:
+  usage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: これまでの記録を読む
+        run: |
+          mkdir -p "$RUNNER_TEMP/usage"
+          if git fetch -q --depth 1 origin usage; then
+            git show FETCH_HEAD:usage.json > "$RUNNER_TEMP/usage/usage.json" || true
+          fi
+
+      - name: 数を数える
+        run: python3 scripts/usage.py "$RUNNER_TEMP/usage"
+
+      - name: usage ブランチに保存する
+        run: |
+          cd "$RUNNER_TEMP/usage"
+          git init -q && git checkout -q -b usage
+          git add -A && git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "usage $(date -u +%F)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" usage
