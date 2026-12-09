@@ -9,6 +9,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # 数えないお店（自分のお店など）の id
 EXCLUDE = [
     'be7b3652-3550-4de3-9f46-3528cedf995a',  # STAYGOLD
+    'd36fdea0-ee16-41a4-bb1b-70c8aa243b07',  # Test（test）
+    '72878090-6f8c-400a-a02c-d415944ca50b',  # Test（testjohndoe）
 ]
 KINDS = [('ios_app', 'iPhoneアプリ'), ('pc', 'PC'), ('web_phone', 'スマホのブラウザ'),
          ('android_app', 'Androidアプリ'), ('other', 'その他')]
@@ -33,7 +35,7 @@ def table(data):
     names = dict(KINDS)
     lines = [
         '# 美容室カルテ 使っているお店の数', '',
-        '毎朝6時半ごろ、自動で数えて記録します。自分のお店（STAYGOLD）は数えていません。', '',
+        '毎朝6時半ごろ、自動で数えて記録します。自分のお店（STAYGOLD）と「Test」のお店は数えていません。', '',
         f'最新：{days[0]}（記録 {len(days)}日分）', '',
         '## 今の数', '',
         '| | この1日 | この7日 | この30日 |', '|:--|--:|--:|--:|',
