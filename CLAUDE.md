@@ -105,7 +105,7 @@
   - 11/28：**TestFlight（ビルド37）でお試しの支払いが成功**（STAYGOLD のお店。salons.plan_until・plan_store=app_store が入り、画面も有料プランに変わった）。TestFlight の月額は1日で1か月分が過ぎる。
     - 途中で「支払い画面が出ずにすぐ『やめた』（SKErrorDomain 2 / SKInternalErrorDomain 13）」になったが、**iPhone の再起動で直った**（アプリの不具合ではなかった）。同じことを言われたら、まず再起動をすすめる
     - そのとき試しに StoreKit 1 にしたが、元の既定（StoreKit 2）に戻した。**出す前にもう一度 TestFlight で支払いを確かめる**
-  - 11/28：Apple のスモールビジネスプログラム（手数料15%）に申し込んだ（関連する開発者アカウントは「なし」）。結果はメールで届く
+  - 11/28：Apple のスモールビジネスプログラム（手数料15%）に申し込んだ（関連する開発者アカウントは「なし」）。**12/13 までに通った**（「Welcome to the App Store Small Business Program」のメール。手数料は15%。1年の売上が100万ドルを超えると、その後は通常の手数料に戻る）
   - 11/28：Stripe のアカウントを作り、本番の有効化（本人確認）を出して審査中。セキュリティ対策措置状況申告書は「従業員」が対策・ログイン対策は「ログイン試行回数の制限」（Supabase Auth の Rate Limits：sign-ups and sign-ins 30回/5分）で答えた
   - 11/28：RevenueCat の Web（RevenueCat Billing・Stripe とつないだ）・商品 salonkarte_web_monthly（¥600）・salonkarte_web_yearly（¥6,000）・pro と default につないだ・Web Purchase Link（本番 https://pay.rev.cat/wlszzzqfjmgsxngb/ ・お試し https://pay.rev.cat/sandbox/iioniuxwwqfhjjqx/）。PAY.debug のときはお試し用を使う
   - 11/29：Web の申し込みを **RevenueCat の Web 用の部品（purchases-js 1.74.0・jsdelivr から必要なときだけ読む）** に切りかえ。美容室カルテの画面の上で **日本語（selectedLocale: 'ja'）** の申し込み画面を出す（Web Purchase Link は日本語にできないため。部品が読めないときだけ Web Purchase Link に切りかえる）。キー：PAY.webKey（rcb_…）・PAY.webKeySandbox（rcb_sb_…、PAY.debug のとき）。領収書の PDF は英語のまま（RevenueCat の決まり）。11/29 にお試しで成功（申し込み画面・RevenueCat からのメールとも日本語。メールの言い方は「定期購読」で変えられない）
