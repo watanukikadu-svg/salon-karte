@@ -725,7 +725,9 @@ function calcCompute(st) {
   const memo = (st.memo || '').trim();
   const colorStr = parts.length ? parts.filter(p => p.ok).map(p => `${p.name} ${p.g}g`).join('・') : `カラー剤 ${color}g`;
   const ox = cnum(st.ox), oxName = 'オキシ' + (ox > 0 ? cfmt(ox) + '%' : '');
-  const line = `${memo ? memo + ' ' : ''}${colorStr}${oxy > 0 ? ` ＋ ${oxName} ${oxy}g` : ''}（総量${tot}g・${cfmt(a)}：${cfmt(b)}）`;
+  // カラー剤を2つ以上混ぜたときは、剤どうしの割合も残す（次の調合で何対何かわかるように）
+  const okp = parts.filter(p => p.ok), mixStr = okp.length > 1 ? '・' + okp.map(p => `${p.name} ${cfmt(rows[parts.indexOf(p)].r)}`).join('：') : '';
+  const line = `${memo ? memo + ' ' : ''}${colorStr}${oxy > 0 ? ` ＋ ${oxName} ${oxy}g` : ''}（総量${tot}g・${cfmt(a)}：${cfmt(b)}${mixStr}）`;
   return { tot, color, oxy, oxName, parts, line };
 }
 const calcResHtml = r => r ? `<div class="cres-row"><span>カラー剤</span><b class="num">${r.color}<small>g</small></b></div>
