@@ -59,7 +59,7 @@ with sync_playwright() as p:
     # 施術記録に入れる → 覚える
     pg.fill('#cMemo', '根元'); pg.click('#cSave'); pg.wait_for_timeout(200)
     saved = pg.inner_text('.csaved')
-    check('施術記録に入れる薬剤を覚える', '根元 8N 37g・6/0 19g（割合 2：1） ＋ オキシ6%（1.5倍）84g（総量140g）' in saved, saved.replace('\n', ' '))
+    check('施術記録に入れる薬剤を覚える', '根元：8N 37g・6/0 19g（割合 2：1） ＋ オキシ6%（1.5倍）84g（総量140g）' in saved, saved.replace('\n', ' '))
 
     # 入れた値は、ほかのタブに行って戻っても残る
     pg.click('nav.tabs button[data-tab=cust]'); pg.wait_for_timeout(100); pg.click('nav.tabs button[data-tab=calc]'); pg.wait_for_timeout(100)
@@ -71,9 +71,22 @@ with sync_playwright() as p:
     check('施術記録に「計算した薬剤を入れる」ボタン', pg.locator('#calcIns').count() == 1 and '1件' in pg.inner_text('#calcIns'))
     pg.fill('#v4', '放置 20分'); pg.click('#calcIns'); pg.wait_for_timeout(100)
     chem = pg.input_value('#v4')
-    check('使った薬剤の欄に入る（前に書いた分は残す）', chem == '放置 20分\n根元 8N 37g・6/0 19g（割合 2：1） ＋ オキシ6%（1.5倍）84g（総量140g）', repr(chem))
+    check('使った薬剤の欄に入る（前に書いた分は残す）', chem == '放置 20分\n根元：8N 37g・6/0 19g（割合 2：1） ＋ オキシ6%（1.5倍）84g（総量140g）', repr(chem))
     check('入れたらボタンが消える', pg.locator('#calcIns').count() == 0)
-    pg.click('#cancel'); pg.wait_for_timeout(100); pg.click('#addV'); pg.wait_for_timeout(200)
+    pv = pg.inner_text('#v4pv').replace('\n', ' ')
+    check('入力欄の下に「結果」と同じ枠', pg.locator('#v4pv .cres.mini').count() == 1 and all(w in pv for w in ['根元', 'カラー剤', '割合 2：1', '8N', '37', '6/0', '19', 'オキシ6%', '1.5倍', '84', '合計', '140']), pv)
+    pg.fill('#v4', '放置 20分'); pg.wait_for_timeout(50)
+    check('文字だけの行は枠にしない', pg.locator('#v4pv .cres.mini').count() == 0)
+    pg.click('#cancel'); pg.wait_for_timeout(100)
+    # 来店履歴でも枠で出す（文字の行はそのまま）
+    pg.click('nav.tabs button[data-tab=calc]'); pg.wait_for_timeout(100); pg.click('#cSave'); pg.wait_for_timeout(100)
+    pg.click('nav.tabs button[data-tab=cust]'); pg.wait_for_timeout(100); pg.click('[data-open=c1]'); pg.wait_for_timeout(200); pg.click('#addV'); pg.wait_for_timeout(200)
+    pg.select_option('#mrows select >> nth=0', index=1); pg.fill('#v4', '放置 20分'); pg.click('#calcIns'); pg.wait_for_timeout(100)
+    pg.click('#form button[type=submit]'); pg.wait_for_timeout(600)
+    vis = pg.locator('.visit').first
+    check('来店履歴に枠が出る', vis.locator('.cres.mini').count() == 1 and '1.5倍' in vis.inner_text() and '薬剤：放置 20分' in vis.inner_text(), vis.inner_text().replace('\n', ' '))
+    vis.screenshot(path=OUT + 'chem_history.png')
+    pg.click('#addV'); pg.wait_for_timeout(200)
     check('一度入れたら、次の記録にはもう出ない', pg.locator('#calcIns').count() == 0)
     pg.click('#cancel')
 

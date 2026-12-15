@@ -191,6 +191,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .cdel{width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--sub);font-size:18px;cursor:pointer}
 .cres{background:var(--card);border-radius:14px;padding:12px 14px;margin:14px 0 4px}.cres-row{display:flex;align-items:baseline;justify-content:space-between;padding:4px 0}
 .cres-row b{font-size:28px;font-weight:600}.cres-row small{font-size:14px;margin-left:2px;color:var(--sub)}.cres-row.tot{border-top:1px solid var(--line);margin-top:4px}.cres-row.tot b{font-size:18px}.cres-row small.cr{font-size:14px;margin-left:4px}
+.cres.mini{grid-column:1/-1;margin:6px 0;padding:8px 12px;border:1px solid var(--line)}.cres.mini .cres-row{padding:2px 0}.cres.mini .cres-row b{font-size:20px}.cres.mini .cres-row.tot b{font-size:15px}.cres.mini .cparts li{font-size:14px}.cmemo{font-weight:600;font-size:14px;margin-bottom:2px}#v4pv .cres.mini{margin:8px 0 0}
 .cparts{list-style:none;margin:0 0 4px;padding:0 0 0 12px}.cparts li{display:flex;justify-content:space-between;color:var(--sub);font-size:15px}.cparts b{font-weight:600;color:var(--ink)}
 .csaved ul{list-style:none;margin:0;padding:0}.csaved li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:4px 0;font-size:14px}.csaved li span{flex:1}
 .link.delink{display:block;margin:22px auto 4px;color:var(--acc)}
@@ -653,7 +654,7 @@ function detailView() {
   })()}
   <h2 style="margin-top:32px">来店履歴</h2>
   ${vs.map(v => { const ps = photos(v); return `<div class="visit"><div><div class="d">${jdate(v.visited_on)}${v.visited_at ? ' <span class="num">' + hm(v.visited_at) + '</span>' : ''}${v.stylist_id ? '・担当 ' + esc(staffName(v.stylist_id)) + (v.nominated ? '（指名）' : '') : ''}</div><b>${esc(menuStr(v))}</b></div>
-  <div class="p num">${yen(v.price)}</div>${(v.visit_items || []).length ? `<div class="m">店販：${v.visit_items.map(x => esc(x.name) + (x.qty > 1 ? ' ×' + x.qty : '')).join('、')}（<span class="num">${yen(retail(v))}</span>）</div>` : ''}${v.chem ? `<div class="m">薬剤：${esc(v.chem)}</div>` : ''}${v.memo ? `<div class="m">${esc(v.memo)}</div>` : ''}
+  <div class="p num">${yen(v.price)}</div>${(v.visit_items || []).length ? `<div class="m">店販：${v.visit_items.map(x => esc(x.name) + (x.qty > 1 ? ' ×' + x.qty : '')).join('、')}（<span class="num">${yen(retail(v))}</span>）</div>` : ''}${v.chem ? chemHtml(v.chem, true) : ''}${v.memo ? `<div class="m">${esc(v.memo)}</div>` : ''}
   ${ps.length ? `<div class="pics">${ps.map((p, i) => `<button data-pic="${v.id}:${i}" aria-label="写真${i + 1}を拡大"><img src="${img(p.path)}" alt=""></button>`).join('')}</div>` : ''}
   <div class="row" style="grid-column:1/-1;margin:0"><button class="btn sm" data-ev="${v.id}">編集</button></div></div>` }).join('') || '<div class="empty">まだ記録がありません</div>'}`;
 }
@@ -728,8 +729,37 @@ function calcCompute(st) {
   // カラー剤を2つ以上混ぜたときは剤どうしの割合（割合 4：1）、オキシはカラー剤の何倍か（3倍）も出す（次の調合でわかるように）
   const okp = parts.filter(p => p.ok), mixR = okp.length > 1 ? '割合 ' + okp.map(p => cfmt(rows[parts.indexOf(p)].r)).join('：') : '';
   const times = oxy > 0 ? cfmt(b / a) + '倍' : '';
-  const line = `${memo ? memo + ' ' : ''}${colorStr}${mixR ? `（${mixR}）` : ''}${oxy > 0 ? ` ＋ ${oxName}（${times}）${oxy}g` : ''}（総量${tot}g）`;
+  const line = `${memo ? memo + '：' : ''}${colorStr}${mixR ? `（${mixR}）` : ''}${oxy > 0 ? ` ＋ ${oxName}（${times}）${oxy}g` : ''}（総量${tot}g）`;
   return { tot, color, oxy, oxName, parts, line, mixR, times };
+}
+// 計算から入れた薬剤の1行を読みとる（施術記録・来店履歴でも「結果」と同じ枠で見せる）。読めない行は null（文字のまま出す）
+function chemParse(line) {
+  const m = String(line).match(/^(.*)（総量(\d+)g(?:・([\d.]+)：([\d.]+))?(?:・[^）]*)?）\s*$/); if (!m) return null;
+  let head = m[1].trim(), oxName = '', times = '', oxy = 0, mixR = '', memo = '';
+  const tot = +m[2], old = m[3] ? [+m[3], +m[4]] : null;
+  const ox = head.match(/\s*＋\s*(オキシ[\d.]*%?)(?:（([\d.]+)倍）)?\s*(\d+)g$/);
+  if (ox) { oxName = ox[1]; times = ox[2] ? ox[2] + '倍' : ''; oxy = +ox[3]; head = head.slice(0, ox.index).trim() }
+  if (!times && old && oxy && old[0] > 0) times = cfmt(old[1] / old[0]) + '倍'; // 前の書き方（1：1.5）
+  const mr = head.match(/（(割合 [\d.：]+)）$/); if (mr) { mixR = mr[1]; head = head.slice(0, mr.index).trim() }
+  const mm = head.match(/^([^：]+)：/); if (mm) { memo = mm[1].trim(); head = head.slice(mm[0].length) }
+  const parts = [];
+  for (const x of head.split('・')) { const q = x.trim().match(/^(.+)\s(\d+)g$/); if (!q) return null; parts.push({ name: q[1].trim(), g: +q[2] }) }
+  const color = parts.reduce((t, x) => t + x.g, 0);
+  if (!parts.length || color + oxy !== tot) return null;
+  return { memo, parts: parts.length === 1 && parts[0].name === 'カラー剤' ? [] : parts, mixR, oxName, times, oxy, tot, color };
+}
+const chemCard = r => `<div class="cres mini">${r.memo ? `<div class="cmemo">${esc(r.memo)}</div>` : ''}<div class="cres-row"><span>カラー剤${r.mixR ? `<small class="cr">（${esc(r.mixR)}）</small>` : ''}</span><b class="num">${r.color}<small>g</small></b></div>
+  ${r.parts.length ? `<ul class="cparts">${r.parts.map(x => `<li><span>${esc(x.name)}</span><b class="num">${x.g}<small>g</small></b></li>`).join('')}</ul>` : ''}
+  ${r.oxy ? `<div class="cres-row"><span>＋ ${esc(r.oxName)}${r.times ? `<small class="cr">（${esc(r.times)}）</small>` : ''}</span><b class="num">${r.oxy}<small>g</small></b></div>` : ''}
+  <div class="cres-row tot"><span>合計</span><b class="num">${r.tot}<small>g</small></b></div></div>`;
+// 使った薬剤の文を、読める行は枠に、ほかは文字のまま並べる
+function chemHtml(text, label) {
+  const out = []; let buf = [];
+  const flush = () => { if (buf.length) { out.push(`<div class="m">${esc(buf.join('\n'))}</div>`); buf = [] } };
+  for (const ln of String(text || '').split('\n')) { const r = chemParse(ln); if (r) { flush(); out.push(chemCard(r)) } else buf.push(ln) }
+  flush();
+  if (!label) return out.join('');
+  return out[0]?.startsWith('<div class="m">') ? out.join('').replace('<div class="m">', '<div class="m">薬剤：') : '<div class="m">薬剤</div>' + out.join('');
 }
 const calcResHtml = r => r ? `<div class="cres-row"><span>カラー剤${r.mixR ? `<small class="cr">（${r.mixR}）</small>` : ''}</span><b class="num">${r.color}<small>g</small></b></div>
   ${r.parts.length > 1 || (r.parts.length === 1 && r.parts[0].name) ? `<ul class="cparts">${r.parts.map(p => `<li><span>${esc(p.name)}</span><b class="num">${p.ok ? p.g + '<small>g</small>' : '割合を入れてください'}</b></li>`).join('')}</ul>` : ''}
@@ -1028,7 +1058,7 @@ function visitForm(cid, b, ev) {
   <p class="hint" id="vsum"></p>
   ${S.products.length ? `<label>店販</label><div id="prows">${(ev ? ev.visit_items || [] : b?.items || []).filter(x => !x.product_id || S.products.some(p => p.id === x.product_id)).map(x => prow(x.product_id, x.qty)).join('')}</div>
   <button class="btn sm" type="button" id="addPr" style="margin-top:8px">＋ 店販を追加</button><p class="hint" id="psum"></p>` : ''}
-  <label for="v4">使った薬剤</label>${calcSavedGet().length ? `<button class="btn sm add" type="button" id="calcIns" style="margin:0 0 6px">計算した薬剤を入れる（${calcSavedGet().length}件）</button>` : ''}<textarea id="v4" name="chem" rows="5" class="tall" placeholder="例：&#10;根元 6Lv ナチュラル＋6% 1:1&#10;毛先 8Lv アッシュ＋3% 1:1.5&#10;放置 20分">${esc(ev?.chem)}</textarea>
+  <label for="v4">使った薬剤</label>${calcSavedGet().length ? `<button class="btn sm add" type="button" id="calcIns" style="margin:0 0 6px">計算した薬剤を入れる（${calcSavedGet().length}件）</button>` : ''}<textarea id="v4" name="chem" rows="5" class="tall" placeholder="例：&#10;根元 6Lv ナチュラル＋6% 1:1&#10;毛先 8Lv アッシュ＋3% 1:1.5&#10;放置 20分">${esc(ev?.chem)}</textarea><div id="v4pv"></div>
   <label for="v5">メモ</label><textarea id="v5" name="memo" rows="5" class="tall" placeholder="次回の希望など">${esc(ev?.memo)}</textarea>
   <label for="v6">写真（最大${MAXP}枚・まとめて選べます）</label>${ev ? '<div class="pv ed" id="pk"></div>' : ''}<input id="v6" name="photo" type="file" accept="image/*" multiple>
   <p class="hint">ビフォー・アフター・前後左右など。1枚ずつ小さく圧縮して保存します</p><div class="pv" id="pv"></div><p class="hint warnt" id="pvw"></p>`, async fd => {
@@ -1085,8 +1115,10 @@ function visitForm(cid, b, ev) {
   if ($('#calcIns')) $('#calcIns').onclick = () => {
     const ta = $('#v4'), add = calcSavedGet().join('\n');
     ta.value = ta.value.trim() ? ta.value.replace(/\s+$/, '') + '\n' + add : add;
-    calcSavedSet([]); $('#calcIns').remove(); toast('計算した薬剤を入れました');
+    calcSavedSet([]); $('#calcIns').remove(); toast('計算した薬剤を入れました'); chemPv();
   };
+  const chemPv = () => { $('#v4pv').innerHTML = String($('#v4').value).split('\n').map(chemParse).filter(Boolean).map(chemCard).join('') };
+  $('#v4').addEventListener('input', chemPv); chemPv();
   $('#addMr').addEventListener('click', () => { $('#mrows').insertAdjacentHTML('beforeend', mrow(opts, -1)); fixX(); upd() });
   $('#v3').addEventListener('input', () => { touched = true; upd() });
   upd();
