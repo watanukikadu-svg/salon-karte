@@ -190,7 +190,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .coxs{display:flex;gap:6px;margin-top:6px}.coxs .btn{flex:1}.coxs .btn.on{background:var(--sel);color:#fff;border-color:var(--sel)}
 .cdel{width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--sub);font-size:18px;cursor:pointer}
 .cres{background:var(--card);border-radius:14px;padding:12px 14px;margin:14px 0 4px}.cres-row{display:flex;align-items:baseline;justify-content:space-between;padding:4px 0}
-.cres-row b{font-size:28px;font-weight:600}.cres-row small{font-size:14px;margin-left:2px;color:var(--sub)}.cres-row.tot{border-top:1px solid var(--line);margin-top:4px}.cres-row.tot b{font-size:18px}
+.cres-row b{font-size:28px;font-weight:600}.cres-row small{font-size:14px;margin-left:2px;color:var(--sub)}.cres-row.tot{border-top:1px solid var(--line);margin-top:4px}.cres-row.tot b{font-size:18px}.cres-row small.cr{font-size:14px;margin-left:4px}
 .cparts{list-style:none;margin:0 0 4px;padding:0 0 0 12px}.cparts li{display:flex;justify-content:space-between;color:var(--sub);font-size:15px}.cparts b{font-weight:600;color:var(--ink)}
 .csaved ul{list-style:none;margin:0;padding:0}.csaved li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:4px 0;font-size:14px}.csaved li span{flex:1}
 .link.delink{display:block;margin:22px auto 4px;color:var(--acc)}
@@ -725,14 +725,15 @@ function calcCompute(st) {
   const memo = (st.memo || '').trim();
   const colorStr = parts.length ? parts.filter(p => p.ok).map(p => `${p.name} ${p.g}g`).join('・') : `カラー剤 ${color}g`;
   const ox = cnum(st.ox), oxName = 'オキシ' + (ox > 0 ? cfmt(ox) + '%' : '');
-  // カラー剤を2つ以上混ぜたときは、剤どうしの割合も残す（次の調合で何対何かわかるように）
-  const okp = parts.filter(p => p.ok), mixStr = okp.length > 1 ? '・' + okp.map(p => `${p.name} ${cfmt(rows[parts.indexOf(p)].r)}`).join('：') : '';
-  const line = `${memo ? memo + ' ' : ''}${colorStr}${oxy > 0 ? ` ＋ ${oxName} ${oxy}g` : ''}（総量${tot}g・${cfmt(a)}：${cfmt(b)}${mixStr}）`;
-  return { tot, color, oxy, oxName, parts, line };
+  // カラー剤を2つ以上混ぜたときは剤どうしの割合（割合 4：1）、オキシはカラー剤の何倍か（3倍）も出す（次の調合でわかるように）
+  const okp = parts.filter(p => p.ok), mixR = okp.length > 1 ? '割合 ' + okp.map(p => cfmt(rows[parts.indexOf(p)].r)).join('：') : '';
+  const times = oxy > 0 ? cfmt(b / a) + '倍' : '';
+  const line = `${memo ? memo + ' ' : ''}${colorStr}${mixR ? `（${mixR}）` : ''}${oxy > 0 ? ` ＋ ${oxName}（${times}）${oxy}g` : ''}（総量${tot}g）`;
+  return { tot, color, oxy, oxName, parts, line, mixR, times };
 }
-const calcResHtml = r => r ? `<div class="cres-row"><span>カラー剤</span><b class="num">${r.color}<small>g</small></b></div>
+const calcResHtml = r => r ? `<div class="cres-row"><span>カラー剤${r.mixR ? `<small class="cr">（${r.mixR}）</small>` : ''}</span><b class="num">${r.color}<small>g</small></b></div>
   ${r.parts.length > 1 || (r.parts.length === 1 && r.parts[0].name) ? `<ul class="cparts">${r.parts.map(p => `<li><span>${esc(p.name)}</span><b class="num">${p.ok ? p.g + '<small>g</small>' : '割合を入れてください'}</b></li>`).join('')}</ul>` : ''}
-  <div class="cres-row"><span>＋ ${esc(r.oxName)}</span><b class="num">${r.oxy}<small>g</small></b></div>
+  <div class="cres-row"><span>＋ ${esc(r.oxName)}${r.times ? `<small class="cr">（${r.times}）</small>` : ''}</span><b class="num">${r.oxy}<small>g</small></b></div>
   <div class="cres-row tot"><span>合計</span><b class="num">${r.tot}<small>g</small></b></div>`
   : '<p class="hint" style="margin:0">総量と比率を入れると、ここに g が出ます</p>';
 function calcView() {
