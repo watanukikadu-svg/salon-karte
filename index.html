@@ -191,10 +191,16 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .cdel{width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--sub);font-size:18px;cursor:pointer}
 .cres{background:var(--card);border-radius:14px;padding:12px 14px;margin:14px 0 4px}.cres-row{display:flex;align-items:baseline;justify-content:space-between;padding:4px 0}
 .cres-row b{font-size:28px;font-weight:600}.cres-row small{font-size:14px;margin-left:2px;color:var(--sub)}.cres-row.tot{border-top:1px solid var(--line);margin-top:4px}.cres-row.tot b{font-size:18px}.cres-row small.cr{font-size:14px;margin-left:4px}
-.guide{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 14px}.guide>b{font-size:16px}
+.guide{position:relative;background:var(--accSoft);border:1px solid var(--acc);border-radius:14px;padding:14px 16px;margin:0 0 14px}.guide>b{font-size:16px}
 .guide ol{list-style:none;margin:10px 0 12px;padding:0;counter-reset:g}.guide li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;counter-increment:g}.guide li i{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:700}
 .guide li:not(.ok) i::before{content:counter(g);color:var(--sub)}.guide li.ok i{background:var(--ok);border-color:var(--ok);color:#fff}.guide li.ok span{color:var(--sub);text-decoration:line-through}
 .guide li small{display:block;color:var(--sub);font-size:13px}.gx{position:absolute;top:6px;right:8px;background:none;border:0;color:var(--sub);font-size:22px;padding:4px 8px}
+header{padding-right:calc(max(4vw,16px) + 96px)}.hbtn{position:absolute;right:max(4vw,16px);top:calc(14px + env(safe-area-inset-top));background:transparent;color:var(--deepInk);border:1px solid rgb(255 255 255/.4);border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600}
+.tour{position:fixed;inset:0;z-index:40}.tour-hole{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgb(0 0 0/.6);outline:3px solid var(--acc);outline-offset:2px;transition:all .25s ease;pointer-events:none}
+.tour-hole.none{left:50%!important;top:40%!important;width:0!important;height:0!important;outline:0}
+.tour-box{position:fixed;left:16px;right:16px;max-width:420px;margin:0 auto;background:var(--bg);color:var(--ink);border-radius:16px;padding:16px 18px 14px;box-shadow:0 10px 30px rgb(0 0 0/.3)}
+.tour-box .st{font-size:12px;color:var(--sub)}.tour-box h2{margin:4px 0 6px;font-size:18px}.tour-box p{margin:0 0 14px;font-size:15px;line-height:1.6}
+.tour-box .ta{display:flex;align-items:center;gap:8px}.tour-box .ta .grow{flex:1}.tour-box .lk{background:none;border:0;color:var(--sub);text-decoration:underline;font:inherit;font-size:14px;padding:6px 2px}
 .tag.smp{margin-left:6px;font-size:11px;padding:1px 8px;vertical-align:2px;background:var(--line);color:var(--sub)}
 .cres.mini{grid-column:1/-1;margin:6px 0;padding:8px 12px;border:1px solid var(--line)}.cres.mini .cres-row{padding:2px 0}.cres.mini .cres-row b{font-size:20px}.cres.mini .cres-row.tot b{font-size:15px}.cres.mini .cparts li{font-size:14px}.cmemo{font-weight:600;font-size:14px;margin-bottom:2px}#v4pv .cres.mini{margin:8px 0 0}
 .cparts{list-style:none;margin:0 0 4px;padding:0 0 0 12px}.cparts li{display:flex;justify-content:space-between;color:var(--sub);font-size:15px}.cparts b{font-weight:600;color:var(--ink)}
@@ -286,7 +292,8 @@ body.has-fab .toast{bottom:calc(140px + env(safe-area-inset-bottom))}
   </div>
 </section>
 <div id="app" hidden>
-<header><h1 id="ttl">顧客カルテ</h1><p id="sub"></p></header>
+<header><h1 id="ttl">顧客カルテ</h1><p id="sub"></p><button class="hbtn" id="helpBtn" type="button">？ 使い方</button></header>
+<div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-label="使い方の案内"><div class="tour-hole" id="tourHole"></div><div class="tour-box" id="tourBox"></div></div>
 <main id="view"></main>
 <nav class="tabs" role="tablist">
   <button data-tab="cust" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>カルテ</button>
@@ -444,6 +451,50 @@ async function seedSample() {
   const bm = m('カット＋カラー');
   S.bookings.push(await q(sb.from('bookings').insert({ salon_id: S.salon.id, customer_id: cid, created_by: S.me.id, booked_on: dAfter(7), start_time: '11:00', menu_names: [bm.name], menu_ids: [bm.id || ''], price: +bm.price || 0, duration_min: +bm.duration_min || 120, stylist_id: st, nominated: false, items: [] }).select().single()));
 }
+// 使い方の案内（チュートリアル）：画面を暗くして、説明するところだけを明るく囲む。「はじめる」の直後に自動で出し、右上の「？ 使い方」からいつでも見直せる
+const tourGo = (t, d) => { tab = t; detail = d; render(); scrollTo(0, 0) };
+const tourCust = () => (S.customers.find(isSample) || S.customers[0])?.id || null;
+const TOUR = [
+  { t: '美容室カルテへようこそ！', p: '使い方を、1分でご案内します。', go: () => tourGo('cust', null) },
+  { el: '.list [data-open]', t: 'お客様の一覧', p: 'お客様のカルテが並びます。使い方がわかるように、架空のお客様「見本 さくら」を入れておきました（売上には数えません）。', go: () => tourGo('cust', null) },
+  { el: '#bookC', t: '予約を入れる', p: 'カルテを開くと、そのお客様の予約をここから入れられます。', go: () => tourGo('cust', tourCust()) },
+  { el: '#addV', t: '施術を記録', p: '来店したら「＋ 施術を記録」。メニュー・金額・使った薬剤・写真を残せます。その日の予約とも自動でつながります。', go: () => tourGo('cust', tourCust()) },
+  { el: '.visit .cres.mini', t: '来店履歴', p: 'これまでの施術が新しい順に並びます。前回の薬剤や写真を見ながら、次の施術ができます。', go: () => tourGo('cust', tourCust()) },
+  { el: '#addC', t: '新しいお客様', p: '自分のお客様は、右下の「＋ 新しいお客様」から登録します。まずは1人登録してみましょう。', go: () => tourGo('cust', null) },
+  { el: 'nav.tabs [data-tab=book]', t: '予約', p: 'その日の予約を、リストかタイムラインで見られます。タイムラインでは、予約を長押しすると時間を調整できます。' },
+  { el: 'nav.tabs [data-tab=calc]', t: 'カラー剤の計算', p: '総量と比率を入れると、カラー剤とオキシが何 g かすぐわかります。そのまま施術記録に入れられます。' },
+  { el: 'nav.tabs [data-tab=sales]:not([hidden])', t: '売上', p: '施術の記録から、月・年の売上を自動で集計します。' },
+  { el: 'nav.tabs [data-tab=admin]', t: '管理', p: 'メニュー・店販の商品・スタッフ・アカウントの設定はここから。' },
+  { el: '#helpBtn', t: '困ったときは', p: 'この案内は、右上の「？ 使い方」からいつでも見直せます。' },
+];
+let tourI = -1;
+function tourShow(i) {
+  if (i < 0 || i >= TOUR.length) return tourEnd();
+  const s0 = TOUR[i]; tourI = i; close();
+  if (s0.go) s0.go();
+  const el = s0.el && [...document.querySelectorAll(s0.el)].find(x => x.offsetParent || x.getClientRects().length);
+  if (s0.el && !el) return tourShow(i + (tourDir || 1)); // 出ていないところ（売上を見られないスタッフなど）は飛ばす
+  $('#tour').hidden = false; document.body.style.overflow = 'hidden';
+  const last = i === TOUR.length - 1, first = i === 0;
+  $('#tourBox').innerHTML = `<div class="st">${i + 1} / ${TOUR.length}</div><h2>${s0.t}</h2><p>${s0.p}</p><div class="ta">${last ? '' : '<button class="lk" type="button" data-tour="end">スキップ</button>'}<span class="grow"></span>${first ? '' : '<button class="btn sm" type="button" data-tour="prev">戻る</button>'}<button class="btn sm pri" type="button" data-tour="${last ? 'end' : 'next'}">${first ? 'はじめる' : last ? '閉じる' : '次へ'}</button></div>`;
+  if (el) el.scrollIntoView({ block: 'center' });
+  requestAnimationFrame(tourPlace);
+}
+let tourDir = 1;
+function tourPlace() {
+  if (tourI < 0) return;
+  const s0 = TOUR[tourI], el = s0.el && [...document.querySelectorAll(s0.el)].find(x => x.getClientRects().length), hole = $('#tourHole'), box = $('#tourBox');
+  if (!el) { hole.className = 'tour-hole none'; box.style.top = '30%'; box.style.bottom = ''; return }
+  const r = el.getBoundingClientRect(), pd = 6, H = innerHeight;
+  hole.className = 'tour-hole'; const top = Math.max(2, r.top - pd), bot = Math.min(H - 4, r.bottom + pd); Object.assign(hole.style, { left: Math.max(2, r.left - pd) + 'px', top: top + 'px', width: Math.min(innerWidth - 4, r.right + pd) - Math.max(2, r.left - pd) + 'px', height: bot - top + 'px' });
+  const bh = box.offsetHeight;
+  if (r.bottom + pd + 14 + bh < H - 8) { box.style.top = r.bottom + pd + 14 + 'px'; box.style.bottom = '' }
+  else { box.style.top = Math.max(8, r.top - pd - 14 - bh) + 'px'; box.style.bottom = '' }
+}
+function tourEnd() { tourI = -1; $('#tour').hidden = true; document.body.style.overflow = ''; if (S.salon) lsSet('tour-done-' + S.salon.id, '1'); tourGo('cust', null) }
+$('#tour').addEventListener('click', e => { const a = e.target.closest('[data-tour]')?.dataset.tour; if (!a) return; if (a === 'end') tourEnd(); else { tourDir = a === 'prev' ? -1 : 1; tourShow(tourI + tourDir) } });
+$('#helpBtn').addEventListener('click', () => { tourDir = 1; tourShow(0) });
+addEventListener('resize', () => requestAnimationFrame(tourPlace));
 // はじめの案内（顧客一覧のいちばん上）。3つ済むか「×」で消える（この端末に覚える）
 function guideHtml() {
   if (!S.salon || lsGet('guide-off-' + S.salon.id)) return '';
@@ -488,7 +539,7 @@ $('#startBtn').addEventListener('click', async () => {
     if (!session) { const { error } = await sb.auth.signInAnonymously(); if (error) throw error }
     await staffAdmin({ action: 'start_trial' });
     $('#smsg').textContent = ''; tab = 'cust'; detail = null; busy = false; await loadAll();
-    if (S.me) { try { await seedSample() } catch (e) { console.warn('見本を入れられませんでした', e) } render() }
+    if (S.me) { try { await seedSample() } catch (e) { console.warn('見本を入れられませんでした', e) } render(); if (!lsGet('tour-done-' + S.salon.id)) { tourDir = 1; tourShow(0) } }
   } catch (err) { $('#smsg').textContent = '始められませんでした。電波を確認して、もう一度押してください' }
   busy = false; $('#startBtn').disabled = false;
 });

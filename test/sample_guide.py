@@ -21,6 +21,23 @@ with sync_playwright() as p:
     pg.goto(INDEX); pg.wait_for_timeout(500)
     pg.click('#startBtn'); pg.wait_for_timeout(800)
     db = lambda k: pg.evaluate(f"window.__db.{k}")
+    # 使い方の案内（はじめた直後に自動で出る）
+    check('案内が自動で出る', pg.locator('#tour').is_visible() and '1 / 11' in pg.inner_text('#tourBox') and 'ようこそ' in pg.inner_text('#tourBox'))
+    pg.screenshot(path=OUT + 'tour_0.png')
+    seen = []
+    for i in range(11):
+        seen.append(pg.inner_text('#tourBox h2'))
+        if i in (1, 3, 4, 7): pg.screenshot(path=OUT + f'tour_{i}.png')
+        btn = pg.locator('#tourBox [data-tour=next], #tourBox [data-tour=end]').last
+        btn.click(); pg.wait_for_timeout(400)
+    check('11の案内を順に見られる', len(seen) == 11 and seen[2] == '予約を入れる' and seen[-1] == '困ったときは', seen)
+    check('最後で閉じる・一覧に戻る', not pg.locator('#tour').is_visible() and pg.locator('.guide').count() == 1)
+    pg.click('#helpBtn'); pg.wait_for_timeout(300)
+    check('「？ 使い方」でもう一度見られる', pg.locator('#tour').is_visible())
+    pg.click('#tourBox [data-tour=next]'); pg.wait_for_timeout(300); pg.click('#tourBox [data-tour=prev]'); pg.wait_for_timeout(300)
+    check('戻るで前へ', '1 / 11' in pg.inner_text('#tourBox'))
+    pg.click('#tourBox [data-tour=end]'); pg.wait_for_timeout(300)
+    check('スキップで閉じる', not pg.locator('#tour').is_visible())
     cs = db('customers')
     check('見本のお客様が1人入る', len(cs) == 1 and cs[0]['name'] == '見本 さくら' and cs[0]['memo'].startswith('【見本】'), [c['name'] for c in cs])
     check('来店2回・予約1つ', len(db('visits')) == 2 and len(db('bookings')) == 1 and len(db('visit_menus')) == 2)
