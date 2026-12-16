@@ -28,6 +28,7 @@ with sync_playwright() as p:
     print('start visible',pg.locator('#start').is_visible(),'login hidden',not pg.locator('#loginForm').is_visible())
     pg.screenshot(path=S+'start.png')
     pg.click('#startBtn');pg.wait_for_timeout(600)
+    if pg.locator('#tour').is_visible(): pg.click('#tourBox [data-tour=end]');pg.wait_for_timeout(300)  # 使い方の案内を閉じる
     print('calls',calls,'app',pg.locator('#app').is_visible(),'trialbar',pg.locator('.trialbar').count())
     pg.click('nav.tabs button[data-tab=admin]');pg.wait_for_timeout(200)
     print('logout btn',pg.locator('#logout').count(),'trial card',pg.locator('.carte.trial').count())
