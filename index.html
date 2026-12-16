@@ -423,6 +423,8 @@ async function loadAll() {
   $('#login').hidden = true; $('#app').hidden = false;
   if (tab === 'sales' && !can('view_sales')) tab = 'cust';
   render();
+  // 初めて開いた人（この端末でこのお店の案内をまだ見ていない人）には、使い方の案内を必ず出す。「はじめる」のときは見本を入れてから出す
+  if (!tourStarting && tourI < 0 && !lsGet('tour-done-' + S.salon.id) && !(trialLeft() <= 0 && !paid())) { tourDir = 1; tourShow(0) }
   if (!S.trial && S.salon.plan_until && !paid() && planSynced !== S.salon.id) { planSynced = S.salon.id; syncPlan().then(render).catch(() => {}) }
   signAll([...S.customers.map(c => c.face_path), ...S.visits.flatMap(v => (v.visit_photos || []).map(p => p.path))]).then(render);
 }
@@ -467,7 +469,7 @@ const TOUR = [
   { el: 'nav.tabs [data-tab=admin]', t: '管理', p: 'メニュー・店販の商品・スタッフ・アカウントの設定はここから。' },
   { el: '#helpBtn', t: '困ったときは', p: 'この案内は、右上の「？ 使い方」からいつでも見直せます。' },
 ];
-let tourI = -1;
+let tourI = -1, tourStarting = false;
 function tourShow(i) {
   if (i < 0 || i >= TOUR.length) return tourEnd();
   const s0 = TOUR[i]; tourI = i; close();
@@ -538,7 +540,7 @@ $('#startBtn').addEventListener('click', async () => {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) { const { error } = await sb.auth.signInAnonymously(); if (error) throw error }
     await staffAdmin({ action: 'start_trial' });
-    $('#smsg').textContent = ''; tab = 'cust'; detail = null; busy = false; await loadAll();
+    $('#smsg').textContent = ''; tab = 'cust'; detail = null; busy = false; tourStarting = true; try { await loadAll() } finally { tourStarting = false }
     if (S.me) { try { await seedSample() } catch (e) { console.warn('見本を入れられませんでした', e) } render(); if (!lsGet('tour-done-' + S.salon.id)) { tourDir = 1; tourShow(0) } }
   } catch (err) { $('#smsg').textContent = '始められませんでした。電波を確認して、もう一度押してください' }
   busy = false; $('#startBtn').disabled = false;

@@ -15,7 +15,7 @@ def check(name, ok, extra=''):
 with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH); pg = b.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=float(os.environ.get('DSF', '1')), color_scheme=os.environ.get('SCHEME', 'light'))
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.route('**/supabase-js@*/**', lambda r: r.fulfill(body="window.__startSignedOut=true;window.__emptyShop=true;" + MOCK, content_type='application/javascript'))
+    pg.route('**/supabase-js@*/**', lambda r: r.fulfill(body="window.__startSignedOut=true;window.__emptyShop=true;window.__tour=true;" + MOCK, content_type='application/javascript'))
     pg.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(body='', content_type='text/css'))
     pg.route('**/functions/v1/**', lambda r: r.fulfill(status=200, body=json.dumps({'ok': True}), content_type='application/json'))
     pg.goto(INDEX); pg.wait_for_timeout(500)
@@ -63,6 +63,15 @@ with sync_playwright() as p:
     # ×で閉じる・読み直しても出ない
     pg.click('#guideOff'); pg.wait_for_timeout(200)
     check('×で閉じる', pg.locator('.guide').count() == 0)
+    # 前からあるお店でも、初めて開いた端末では案内が出る（見本がないところは飛ばす）・一度見たら次からは出ない
+    pg2 = b.new_page(viewport={'width': 390, 'height': 844})
+    pg2.route('**/supabase-js@*/**', lambda r: r.fulfill(body="window.__tour=true;" + MOCK, content_type='application/javascript'))
+    pg2.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(body='', content_type='text/css'))
+    pg2.goto(INDEX); pg2.wait_for_timeout(700)
+    check('ログインして初めて開くと案内が出る', pg2.locator('#tour').is_visible() and '1 / 11' in pg2.inner_text('#tourBox'))
+    pg2.click('#tourBox [data-tour=end]'); pg2.wait_for_timeout(200)
+    pg2.reload(); pg2.wait_for_timeout(700)
+    check('一度見たら次からは出ない', not pg2.locator('#tour').is_visible())
     print('errs', errs); check('エラーなし', not errs, errs)
     b.close()
 print('\n' + ('すべてOK' if not fails else 'NG: ' + ', '.join(fails)))
