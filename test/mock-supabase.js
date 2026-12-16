@@ -12,6 +12,8 @@
     customers: [{ id: 'c1', salon_id: SALON, name: '佐藤 美咲', kana: 'さとう みさき', tel: '090', birthday: '1992-12-02', hair: '', allergy: 'ジアミン', memo: '', face_path: null }],
     visits: [], visit_menus: [], visit_items: [], visit_photos: [], bookings: [],
   };
+  // はじめたばかりのお店（お客様なし・最初のメニュー）
+  if (window.__emptyShop) { db.customers = []; db.menus = [['カット', 4800, 60], ['カット＋カラー', 11000, 120], ['カラー', 7700, 90], ['パーマ', 9900, 120], ['縮毛矯正', 16500, 180]].map(([name, price, duration_min], i) => ({ id: 'm' + i, salon_id: SALON, name, price, duration_min, sort: i, active: true, created_at: '' + i })) }
   window.__db = db;
   let signedIn = true;
   if (window.__startSignedOut) signedIn = false;

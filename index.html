@@ -191,6 +191,11 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .cdel{width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--sub);font-size:18px;cursor:pointer}
 .cres{background:var(--card);border-radius:14px;padding:12px 14px;margin:14px 0 4px}.cres-row{display:flex;align-items:baseline;justify-content:space-between;padding:4px 0}
 .cres-row b{font-size:28px;font-weight:600}.cres-row small{font-size:14px;margin-left:2px;color:var(--sub)}.cres-row.tot{border-top:1px solid var(--line);margin-top:4px}.cres-row.tot b{font-size:18px}.cres-row small.cr{font-size:14px;margin-left:4px}
+.guide{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 14px}.guide>b{font-size:16px}
+.guide ol{list-style:none;margin:10px 0 12px;padding:0;counter-reset:g}.guide li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;counter-increment:g}.guide li i{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:700}
+.guide li:not(.ok) i::before{content:counter(g);color:var(--sub)}.guide li.ok i{background:var(--ok);border-color:var(--ok);color:#fff}.guide li.ok span{color:var(--sub);text-decoration:line-through}
+.guide li small{display:block;color:var(--sub);font-size:13px}.gx{position:absolute;top:6px;right:8px;background:none;border:0;color:var(--sub);font-size:22px;padding:4px 8px}
+.tag.smp{margin-left:6px;font-size:11px;padding:1px 8px;vertical-align:2px;background:var(--line);color:var(--sub)}
 .cres.mini{grid-column:1/-1;margin:6px 0;padding:8px 12px;border:1px solid var(--line)}.cres.mini .cres-row{padding:2px 0}.cres.mini .cres-row b{font-size:20px}.cres.mini .cres-row.tot b{font-size:15px}.cres.mini .cparts li{font-size:14px}.cmemo{font-weight:600;font-size:14px;margin-bottom:2px}#v4pv .cres.mini{margin:8px 0 0}
 .cparts{list-style:none;margin:0 0 4px;padding:0 0 0 12px}.cparts li{display:flex;justify-content:space-between;color:var(--sub);font-size:15px}.cparts b{font-weight:600;color:var(--ink)}
 .csaved ul{list-style:none;margin:0;padding:0}.csaved li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:4px 0;font-size:14px}.csaved li span{flex:1}
@@ -337,6 +342,11 @@ const can = p => !!S.me && (S.me.role === 'owner' || !!S.me['can_' + p]);
 const cust = id => S.customers.find(c => c.id === id) || { name: '（削除された顧客）', kana: '' };
 const staffName = id => S.staff.find(s => s.id === id)?.display_name || '';
 const vkey = v => v.visited_on + ' ' + (v.visited_at || '00:00');
+// 見本のお客様（お試しを始めたときに自動で入れる。メモが【見本】で始まる）。売上には数えない
+const SAMPLE_MARK = '【見本】';
+const isSample = c => !!c && String(c.memo || '').startsWith(SAMPLE_MARK);
+const sampleIds = () => new Set(S.customers.filter(isSample).map(c => c.id));
+const realVisits = () => { const ids = sampleIds(); return S.visits.filter(v => !ids.has(v.customer_id)) };
 const lastVisit = id => S.visits.filter(v => v.customer_id === id).sort((a, b) => vkey(b).localeCompare(vkey(a)))[0];
 const retail = v => (v.visit_items || []).reduce((s, x) => s + x.price * x.qty, 0);
 const menuStr = v => (v.visit_menus || []).slice().sort((a, b) => a.sort - b.sort).map(m => m.menu_name).join('・') || '（メニューなし）';
@@ -411,6 +421,44 @@ async function loadAll() {
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.me && Date.now() - lastLoad > 60000 && !$('#sheet').classList.contains('open')) loadAll() });
 
+// お試しを始めたとき、見本のお客様を1人入れる（来店2回・これからの予約1つ。どう使えるか見てわかるように）。すべて架空
+async function seedSample() {
+  if (S.customers.length) return;
+  const dAgo = n => { const d = new Date(today); d.setDate(d.getDate() - n); return ymd(d) }, dAfter = n => dAgo(-n);
+  const m = n => S.menus.find(x => x.name === n) || { name: n, price: 0, duration_min: 60 };
+  const cid = uuid(), st = S.me.is_stylist ? S.me.id : null;
+  const c = await q(sb.from('customers').insert({ id: cid, salon_id: S.salon.id, created_by: S.me.id, name: '見本 さくら', kana: 'みほん さくら', tel: '', birthday: '1995-04-12',
+    hair: '細め・少しクセあり', allergy: 'ジアミンで少しかゆみ（パッチテスト済み）',
+    memo: SAMPLE_MARK + '使い方を見るための、架空のお客様です。いらなくなったら「カルテを編集」の一番下から削除できます（売上には数えません）\n明るめのカラーが好き。前髪は眉上で' }).select().single());
+  S.customers.push(c);
+  const vs = [
+    { ago: 63, menus: [m('カット＋カラー')], chem: '根元：8N 37g・6/0 19g（割合 2：1） ＋ オキシ6%（1.5倍）84g（総量140g）\n放置 20分', memo: '次回は少し明るめにしたい' },
+    { ago: 21, menus: [m('カット＋カラー')], chem: 'シルバー 25g・アメジスト 6g（割合 4：1） ＋ オキシ3%（3倍）94g（総量125g）\n放置 25分', memo: '色持ちがよかったとのこと。次回も同じ配合で' },
+  ];
+  for (const v of vs) {
+    const vid = uuid(), price = v.menus.reduce((t, x) => t + (+x.price || 0), 0);
+    const row = await q(sb.from('visits').insert({ id: vid, salon_id: S.salon.id, customer_id: cid, created_by: S.me.id, visited_on: dAgo(v.ago), visited_at: '11:00', price, chem: v.chem, memo: v.memo, stylist_id: st, nominated: false }).select().single());
+    row.visit_menus = await q(sb.from('visit_menus').insert(v.menus.map((x, i) => ({ salon_id: S.salon.id, visit_id: vid, menu_name: x.name, list_price: x.price, sort: i }))).select());
+    row.visit_items = []; row.visit_photos = []; S.visits.push(row);
+  }
+  const bm = m('カット＋カラー');
+  S.bookings.push(await q(sb.from('bookings').insert({ salon_id: S.salon.id, customer_id: cid, created_by: S.me.id, booked_on: dAfter(7), start_time: '11:00', menu_names: [bm.name], menu_ids: [bm.id || ''], price: +bm.price || 0, duration_min: +bm.duration_min || 120, stylist_id: st, nominated: false, items: [] }).select().single()));
+}
+// はじめの案内（顧客一覧のいちばん上）。3つ済むか「×」で消える（この端末に覚える）
+function guideHtml() {
+  if (!S.salon || lsGet('guide-off-' + S.salon.id)) return '';
+  const ids = sampleIds(), own = S.customers.filter(c => !ids.has(c.id));
+  const steps = [
+    ['お客様を登録する', '右下の「＋ 新しいお客様」から', own.length > 0],
+    ['予約を入れる', 'お客様のカルテの「予約を入れる」から', S.bookings.some(b => !ids.has(b.customer_id) && !b.walk_in)],
+    ['施術を記録する', 'お客様のカルテの「＋ 施術を記録」から', realVisits().length > 0],
+  ];
+  if (steps.every(x => x[2])) return '';
+  const smp = S.customers.find(isSample);
+  return `<section class="guide"><button class="gx" id="guideOff" aria-label="案内を閉じる">×</button><b>はじめの3ステップ</b>
+  <ol>${steps.map(([t, h, ok]) => `<li class="${ok ? 'ok' : ''}"><i>${ok ? '✓' : ''}</i><span>${t}<small>${h}</small></span></li>`).join('')}</ol>
+  ${smp ? `<button class="btn sm" data-open="${smp.id}">見本のカルテを見てみる</button>` : ''}</section>`;
+}
 /* ===== ログイン ===== */
 function showLogin(msg) {
   document.body.classList.remove('has-fab');
@@ -440,6 +488,7 @@ $('#startBtn').addEventListener('click', async () => {
     if (!session) { const { error } = await sb.auth.signInAnonymously(); if (error) throw error }
     await staffAdmin({ action: 'start_trial' });
     $('#smsg').textContent = ''; tab = 'cust'; detail = null; busy = false; await loadAll();
+    if (S.me) { try { await seedSample() } catch (e) { console.warn('見本を入れられませんでした', e) } render() }
   } catch (err) { $('#smsg').textContent = '始められませんでした。電波を確認して、もう一度押してください' }
   busy = false; $('#startBtn').disabled = false;
 });
@@ -604,7 +653,7 @@ function nextBday(b) { if (!b) return null; const [, m, d] = b.split('-').map(Nu
 const nbKey = c => { const b = nextBooking(c.id); return b ? b.booked_on + b.start_time : '' };
 function custView() {
   const q0 = window._q || '', sk = window._sort || 'kana';
-  return `<input class="search" id="q" type="search" placeholder="名前・ふりがな・電話で検索" value="${esc(q0)}">
+  return `${guideHtml()}<input class="search" id="q" type="search" placeholder="名前・ふりがな・電話で検索" value="${esc(q0)}">
   <div class="sorts" role="group" aria-label="並び替え">${SORTS.map(([k, l]) => `<button data-sort="${k}" aria-pressed="${sk === k}">${l}</button>`).join('')}</div>
   <div class="kana" id="kana" ${sk === 'kana' ? '' : 'hidden'} role="group" aria-label="行で絞り込み">${[['', 'すべて'], ...ROWS.map(r => [r[0], r[0]])].map(([k, l]) => `<button data-row="${k}" aria-pressed="${(window._row || '') === k}">${l}</button>`).join('')}</div>
   <div id="clist">${custList()}</div>
@@ -624,7 +673,7 @@ function custList() {
     return '前回 ' + jdate(l.visited_on) };
   let prev = '';
   return `<ul class="list">${list.map(c => { const g = sk === 'kana' ? rowOf(c.kana) : '', head = g && g !== prev ? `<li class="gh">${g === '他' ? 'その他' : g + '行'}</li>` : ''; prev = g || prev;
-    return head + `<li><button data-open="${c.id}">${avatar(c)}<span><span class="nm">${esc(c.name)}</span><br><span class="kn">${esc(c.kana)}</span></span><span class="last">${right(c)}</span></button></li>` }).join('')}</ul>
+    return head + `<li><button data-open="${c.id}">${avatar(c)}<span><span class="nm">${esc(c.name)}</span>${isSample(c) ? '<span class="tag smp">見本</span>' : ''}<br><span class="kn">${esc(c.kana)}</span></span><span class="last">${right(c)}</span></button></li>` }).join('')}</ul>
   ${list.length ? '' : `<div class="empty">${S.customers.length ? (kr ? kr + '行のお客様はいません' : q0 ? '見つかりませんでした' : sk === 'last' ? 'まだ来店記録のあるお客様がいません' : sk === 'next' ? '予約が入っているお客様がいません' : sk === 'bday' ? '来店記録と誕生日のあるお客様がいません' : '見つかりませんでした') : 'まだお客様がいません。「＋ 新しいお客様」から登録しましょう'}</div>`}`;
 }
 
@@ -633,7 +682,7 @@ function detailView() {
   const total = vs.reduce((s, v) => s + (+v.price || 0) + retail(v), 0);
   const bd = c.birthday ? (() => { const [y, m, d] = c.birthday.split('-').map(Number), n = nextBday(c.birthday), age = today.getFullYear() - y - (new Date(today.getFullYear(), m - 1, d) > new Date(today.getFullYear(), today.getMonth(), today.getDate()) ? 1 : 0); return `${y}年${m}月${d}日（${age}歳）${n.days === 0 ? '<span class="tag warn">今日が誕生日</span>' : n.days <= 30 ? '<span class="tag warn">あと' + n.days + '日</span>' : ''}` })() : '—';
   return `<button class="back" id="back">‹ 顧客一覧</button>
-  <div class="carte"><div class="face">${c.face_path ? `<button class="facebtn" data-face="1" aria-label="写真を拡大">${avatar(c, 'av big2')}</button>` : avatar(c, 'av big2')}<div><b style="font-size:19px">${esc(c.name)} 様</b><br><small style="color:var(--sub)">${esc(c.kana)}</small></div></div>
+  <div class="carte"><div class="face">${c.face_path ? `<button class="facebtn" data-face="1" aria-label="写真を拡大">${avatar(c, 'av big2')}</button>` : avatar(c, 'av big2')}<div><b style="font-size:19px">${esc(c.name)} 様</b>${isSample(c) ? '<span class="tag smp">見本</span>' : ''}<br><small style="color:var(--sub)">${esc(c.kana)}</small></div></div>
   ${c.allergy ? `<span class="tag warn">アレルギー：${esc(c.allergy)}</span>` : ''}
   <dl><dt>電話</dt><dd class="num">${esc(c.tel) || '—'}</dd><dt>誕生日</dt><dd>${bd}</dd>
   <dt>髪質</dt><dd>${esc(c.hair) || '—'}</dd><dt>メモ</dt><dd>${esc(c.memo) || '—'}</dd>
@@ -668,7 +717,7 @@ function salesRange() {
 }
 const bars = (obj, cls = '', keepOrder = false) => { const e = keepOrder ? Object.entries(obj) : Object.entries(obj).sort((a, b) => b[1] - a[1]), mx = Math.max(1, ...e.map(x => x[1])); return e.map(([k, n]) => `<div class="bar"><span>${esc(k)}</span><i class="${cls}" style="width:${n / mx * 100}%"></i><span class="num">${yen(n)}</span></div>`).join('') };
 function salesView() {
-  const R = salesRange(), vs = S.visits.filter(v => v.visited_on >= R.from && v.visited_on <= R.to);
+  const R = salesRange(), vs = realVisits().filter(v => v.visited_on >= R.from && v.visited_on <= R.to);
   const ndays = Math.round((new Date(R.to) - new Date(R.from)) / 864e5) + 1;
   const sofar = Math.max(1, Math.round((new Date(R.to < T ? R.to : T) - new Date(R.from)) / 864e5) + 1); // 1日平均は今日までの日数で割る
   const tech = vs.reduce((s, v) => s + (+v.price || 0), 0), ret = vs.reduce((s, v) => s + retail(v), 0), total = tech + ret, people = new Set(vs.map(v => v.customer_id)).size;
@@ -677,7 +726,7 @@ function salesView() {
   const bySt = {}; vs.forEach(v => { const k = v.stylist_id || ''; const o = bySt[k] = bySt[k] || { amt: 0, n: 0, nom: 0 }; o.amt += (+v.price || 0) + retail(v); o.n++; if (v.nominated) o.nom++ });
   const stMax = Math.max(1, ...Object.values(bySt).map(o => o.amt));
   const multiY = new Set(R.ms.map(x => x[0])).size > 1;
-  const months = {}; R.ms.forEach(([yy, mm]) => { const k = yy + '-' + pad(mm); months[(multiY ? String(yy).slice(2) + '/' : '') + mm + '月'] = S.visits.filter(v => v.visited_on.startsWith(k) && (smode !== 'custom' || (v.visited_on >= R.from && v.visited_on <= R.to))).reduce((s, v) => s + (+v.price || 0) + retail(v), 0) });
+  const months = {}; R.ms.forEach(([yy, mm]) => { const k = yy + '-' + pad(mm); months[(multiY ? String(yy).slice(2) + '/' : '') + mm + '月'] = realVisits().filter(v => v.visited_on.startsWith(k) && (smode !== 'custom' || (v.visited_on >= R.from && v.visited_on <= R.to))).reduce((s, v) => s + (+v.price || 0) + retail(v), 0) });
   const nav = smode === 'month' ? `<div class="month"><button class="btn sm" data-mon="-1">‹ 前月</button><b>${R.label}</b><button class="btn sm" data-mon="1">翌月 ›</button></div>`
     : smode === 'year' ? `<div class="month"><button class="btn sm" data-yr="-1">‹ 前年</button><b>${R.label}</b><button class="btn sm" data-yr="1">翌年 ›</button></div>`
     : `<div class="two rng"><div><label for="sf">開始日</label><input id="sf" type="date" value="${sfrom}"></div><div><label for="st">終了日</label><input id="st" type="date" value="${sto}"></div></div>
@@ -1260,7 +1309,8 @@ $('#view').addEventListener('click', async e => {
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
   if (tab === 'calc' && calcClick(t)) return;
   try {
-    if (d.row !== undefined) { window._row = d.row; document.querySelectorAll('[data-row]').forEach(b => b.setAttribute('aria-pressed', b.dataset.row === d.row)); $('#clist').innerHTML = custList() }
+    if (t.id === 'guideOff') { lsSet('guide-off-' + S.salon.id, '1'); render() }
+    else if (d.row !== undefined) { window._row = d.row; document.querySelectorAll('[data-row]').forEach(b => b.setAttribute('aria-pressed', b.dataset.row === d.row)); $('#clist').innerHTML = custList() }
     else if (d.sort) { window._sort = d.sort; $('#kana').hidden = d.sort !== 'kana'; document.querySelectorAll('[data-sort]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sort === d.sort)); $('#clist').innerHTML = custList() }
     else if (d.day) { day = d.day; calM = day.slice(0, 7); tlEdit = null; render() }
     else if (d.cal) { const [y, m] = calM.split('-').map(Number), n = new Date(y, m - 1 + (+d.cal), 1); calM = n.getFullYear() + '-' + pad(n.getMonth() + 1); render() }
